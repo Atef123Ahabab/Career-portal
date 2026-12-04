@@ -18,6 +18,8 @@ const skillRoutes = require('./routes/skill');
 const auditLogger = require('./middleware/auditLogger');
 
 const app = express();
+const applySecurity = require("./middleware/security");
+applySecurity(app);
 const PORT = process.env.PORT || 1008;
 const HOST = process.env.HOST || '0.0.0.0';
 

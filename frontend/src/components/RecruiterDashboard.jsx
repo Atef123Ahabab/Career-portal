@@ -29,7 +29,7 @@ const RecruiterDashboard = ({ employerId }) => {
   const handleToggleStatus = async (jobId, currentStatus) => {
     const newStatus = currentStatus === "On Hold" ? "Open" : "On Hold";
     try {
-      await axios.put(`http://localhost:1008/api/jobs/${jobId}/status`, { status: newStatus });
+      await axios.put(`http://localhost:1008/api/jobs/${jobId}/status`, { status: newStatus, employerId });
       setMsg(`Job status updated to ${newStatus}`);
       setJobs(jobs.map(j => j._id === jobId ? { ...j, status: newStatus } : j));
     } catch (err) { setMsg("Failed to update job status."); }
