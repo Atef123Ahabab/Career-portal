@@ -9,7 +9,10 @@ const SkillRecommendationPage = ({ userEmail }) => {
   const handleAnalyze = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`http://localhost:1008/api/skills/analyze-skills?role=${role}`);
+      const token = localStorage.getItem("token");
+      const res = await axios.get(`http://localhost:1008/api/skills/analyze-skills?role=${role}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       setData(res.data.data);
     } catch (err) {
       console.error(err);

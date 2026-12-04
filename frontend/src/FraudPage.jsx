@@ -18,8 +18,9 @@ const FraudPage = () => {
     setLoading(true); setErr("");
     try {
       const r = await axios.get(API + "/admin/flags");
-      setFlaggedUsers(r.data.flaggedUsers || []);
-      setFlaggedJobs(r.data.flaggedJobs || []);
+      const d = r.data.data || r.data;
+      setFlaggedUsers(d.flaggedUsers || []);
+      setFlaggedJobs(d.flaggedJobs || []);
     } catch (e) {
       console.error(e);
       setErr("Failed to load flagged entities.");
@@ -99,6 +100,7 @@ const FraudPage = () => {
       {flaggedUsers.length === 0 ? <p>No flagged users.</p> : flaggedUsers.map((u) => (
         <div key={u.userId || u._id} style={{ border: "1px solid #ddd", padding: 8, marginBottom: 8 }}>
           <h3>{u.fullName || u.userId || u._id}</h3>
+          <p><b>Risk:</b> {u.fraudStatus?.riskLevel || "N/A"} — <b>Reason:</b> {u.fraudStatus?.reason || "(none)"}</p>
           <button onClick={() => unflagUser(u.userId || u._id)}>Unflag</button>
         </div>
       ))}
