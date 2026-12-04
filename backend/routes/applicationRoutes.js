@@ -108,5 +108,23 @@ router.put('/:jobId/apply', async (req, res) => {
   }
 });
 
+
+// Toggle Job Status (Open / On Hold / Closed)
+router.put('/:jobId/status', async (req, res) => {
+  try {
+    const JobPosting = require('../models/JobPosting');
+    const { status } = req.body;
+    if (!['Open', 'On Hold', 'Closed'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status value.' });
+    }
+    const job = await JobPosting.findByIdAndUpdate(req.params.jobId, { status }, { new: true });
+    if (!job) return res.status(404).json({ success: false, message: 'Job not found.' });
+    res.json({ success: true, data: job });
+  } catch (err) {
+    console.error('Status update error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 module.exports = router;
 router.put('/applications/:id/remove', applicationController.removeApplicant);
