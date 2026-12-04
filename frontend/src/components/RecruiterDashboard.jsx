@@ -83,13 +83,32 @@ const RecruiterDashboard = ({ employerId }) => {
           {applicants.length === 0 ? <p>No applicants yet.</p> : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "15px" }}>
               {applicants.map(app => (
-                <div key={app._id} style={{ background: "white", padding: "15px", borderRadius: "8px", border: "1px solid #ddd" }}>
-                  <p><b>Email:</b> {app.userEmail}</p>
-                  <p><b>Experience:</b> {app.experience || "N/A"}</p>
-                  <p><b>Degree:</b> {app.degree || "N/A"}</p>
+                <div key={app._id} style={{ background: "white", padding: "20px", borderRadius: "8px", border: "1px solid #ddd", display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <p style={{ margin: 0, fontSize: "16px", fontWeight: "bold", color: "#0a66c2" }}>{app.userEmail || "Unknown Email"}</p>
+                  <p style={{ margin: 0, fontSize: "14px", color: "#555" }}><b>Phone:</b> {app.phone || "N/A"}</p>
+                  <p style={{ margin: 0, fontSize: "14px", color: "#555" }}><b>Experience:</b> {app.experience || "N/A"}</p>
+                  <p style={{ margin: 0, fontSize: "14px", color: "#555" }}><b>Degree:</b> {app.degree || "N/A"}</p>
+                  <p style={{ margin: 0, fontSize: "14px", color: "#555" }}><b>Expected Salary:</b> {app.expectedSalary || "N/A"}</p>
+                  
                   <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-                    <a href={`http://localhost:1008/${app.resumeUrl}`} target="_blank" rel="noreferrer" className="btn-outline" style={{ padding: "5px 10px", fontSize: "12px", textDecoration: "none" }}>Download CV</a>
-                    <button onClick={() => handleRemoveApplicant(app._id)} className="btn-primary" style={{ padding: "5px 10px", fontSize: "12px", background: "#dc3545" }}>Remove</button>
+                    {app.resumeUrl ? (
+                      <a 
+                        href={app.resumeUrl.startsWith('http') ? app.resumeUrl : `http://localhost:1008/${app.resumeUrl}`} 
+                        target="_blank" 
+                        rel="noreferrer" 
+                        className="btn-outline" 
+                        style={{ padding: "8px 15px", fontSize: "14px", textDecoration: "none", flex: 1, textAlign: "center" }}
+                      >
+                        📄 Download CV
+                      </a>
+                    ) : (
+                      <span style={{ padding: "8px 15px", fontSize: "14px", flex: 1, textAlign: "center", color: "#999", border: "1px solid #ddd", borderRadius: "20px" }}>
+                        No CV Uploaded
+                      </span>
+                    )}
+                    <button onClick={() => handleRemoveApplicant(app._id)} className="btn-primary" style={{ padding: "8px 15px", fontSize: "14px", background: "#dc3545", flex: 1 }}>
+                      Remove
+                    </button>
                   </div>
                 </div>
               ))}

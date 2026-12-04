@@ -58,19 +58,7 @@ router.get('/user/:email', async (req, res) => {
 });
 
 router.post('/:jobId/apply', upload.single('cv'), applicationController.applyForJob);
-router.get('/:jobId/applicants', applicationController.getJobApplicants);
 
-
-// ===== UNIVERSAL APPLY ROUTE =====
-router.put('/:jobId/apply', async (req, res) => {
-  try {
-    const { jobId } = req.params;
-    const { userEmail, email, phone, experience, degree, resumeUrl, fullName } = req.body;
-    const finalEmail = (userEmail || email || '').toLowerCase();
-    const finalPhone = phone || '';
-
-    if (!finalEmail || !finalPhone) {
-      return res.status(400).json({ success: false, message: 'Email and phone are required' });
     }
 
     const JobPosting = require('../models/JobPosting');
@@ -122,6 +110,43 @@ router.put('/:jobId/status', async (req, res) => {
     res.json({ success: true, data: job });
   } catch (err) {
     console.error('Status update error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+
+// Get applicants for a specific job (enriched with email and cvUrl)
+router.get('/:jobId/applicants', async (req, res) => {
+  try {
+    const JobApplication = require('../models/JobApplication');
+    const JobPosting = require('../models/JobPosting');
+    
+    let apps = [];
+    try {
+      apps = await JobApplication.find({ jobId: req.params.jobId }).lean();
+    } catch (e) {
+      // Fallback to raw collection if model fails
+      const mongoose = require('mongoose');
+      apps = await mongoose.connection.collection('applications').find({ jobId: req.params.jobId }).toArray();
+    }
+
+    // Normalize the data so the frontend always gets what it expects
+    const normalized = apps.map(app => ({
+      _id: app._id,
+      jobId: app.jobId,
+      userEmail: app.userEmail || app.email || 'Unknown',
+      phone: app.phone || 'N/A',
+      experience: app.experience || 'N/A',
+      degree: app.degree || 'N/A',
+      expectedSalary: app.expectedSalary || 'N/A',
+      // Ensure resumeUrl has a valid path
+      resumeUrl: app.resumeUrl || app.cvUrl || app.resume || null,
+      status: app.status || 'Under Review',
+      createdAt: app.createdAt
+    }));
+
+    res.json({ success: true, data: normalized });
+  } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
