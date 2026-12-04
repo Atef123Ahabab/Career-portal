@@ -1,132 +1,101 @@
-import RecruiterWelcomeNote from './RecruiterWelcomeNote';
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 
 const RecruiterDashboard = ({ employerId }) => {
   const [jobs, setJobs] = useState([]);
-  const [selectedJobId, setSelectedJobId] = useState("");
+  const [selectedJobId, setSelectedJobId] = useState(null);
   const [applicants, setApplicants] = useState([]);
-  const [filters, setFilters] = useState({ minExp: "", maxExp: "", degreeType: "", minSalary: "" });
+  const [loadingJobs, setLoadingJobs] = useState(true);
+  const [msg, setMsg] = useState("");
 
-  // 1. Fetch all jobs posted by this recruiter
   useEffect(() => {
-    if (employerId) {
-      axios.get(`http://localhost:1008/api/jobs/employer/${employerId}`)
-        .then(res => {
-          const jobList = res.data.data || res.data;
-          setJobs(jobList);
-          if (jobList.length > 0) setSelectedJobId(jobList[0]._id); // Auto-select first job
-        })
-        .catch(err => console.error("Error fetching jobs:", err));
-    }
+    axios.get(`http://localhost:1008/api/jobs/employer/${employerId}`)
+      .then(res => {
+        const list = res.data.data || res.data || [];
+        setJobs(list);
+        if (list.length > 0) setSelectedJobId(list[0]._id);
+        setLoadingJobs(false);
+      })
+      .catch(err => { console.error(err); setLoadingJobs(false); });
   }, [employerId]);
 
-  // 2. Fetch applicants for the selected job with filters
-  const fetchApplicants = async () => {
+  useEffect(() => {
     if (!selectedJobId) return;
-    try {
-      const params = new URLSearchParams();
-      if (filters.minExp) params.append("minExp", filters.minExp);
-      if (filters.maxExp) params.append("maxExp", filters.maxExp);
-      if (filters.degreeType) params.append("degreeType", filters.degreeType);
-      if (filters.minSalary) params.append("minSalary", filters.minSalary);
+    axios.get(`http://localhost:1008/api/jobs/${selectedJobId}/applicants`)
+      .then(res => setApplicants(res.data.data || []))
+      .catch(err => console.error(err));
+  }, [selectedJobId, msg]);
 
-      const res = await axios.get(`http://localhost:1008/api/jobs/${selectedJobId}/applicants?${params.toString()}`);
-      setApplicants(res.data.data);
-    } catch (error) {
-      console.error("Error fetching applicants", error);
-    }
+  const handleToggleStatus = async (jobId, currentStatus) => {
+    const newStatus = currentStatus === "On Hold" ? "Open" : "On Hold";
+    try {
+      await axios.put(`http://localhost:1008/api/jobs/${jobId}/status`, { status: newStatus });
+      setMsg(`Job status updated to ${newStatus}`);
+      setJobs(jobs.map(j => j._id === jobId ? { ...j, status: newStatus } : j));
+    } catch (err) { setMsg("Failed to update job status."); }
   };
 
-  useEffect(() => { fetchApplicants(); }, [selectedJobId, filters]);
-
-  const handleFilterChange = (e) => { setFilters({ ...filters, [e.target.name]: e.target.value }); };
-
-  const handleRemoveApplicant = async (applicationId) => {
-    if (!window.confirm('Remove this applicant? They can re-apply later.')) return;
+  const handleDeleteJob = async (jobId) => {
+    if (!window.confirm("Are you sure you want to delete this job?")) return;
     try {
-      const res = await axios.put(`http://localhost:1008/api/jobs/applications/${applicationId}/remove`);
-      if (res.data.success) {
-        setApplicants(prev => prev.filter(a => a._id !== applicationId));
-      } else {
-        alert(res.data.message || 'Failed to remove applicant');
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Failed to remove applicant');
-    }
+      await axios.delete(`http://localhost:1008/api/jobs/${jobId}`);
+      setMsg("Job deleted successfully.");
+      setJobs(jobs.filter(j => j._id !== jobId));
+      if (selectedJobId === jobId) setSelectedJobId(null);
+    } catch (err) { setMsg("Failed to delete job."); }
   };
+
+  const handleRemoveApplicant = async (appId) => {
+    try {
+      await axios.put(`http://localhost:1008/api/jobs/applications/${appId}/remove`);
+      setMsg("Applicant removed.");
+    } catch (err) { console.error(err); }
+  };
+
+  if (loadingJobs) return <p>Loading your dashboard...</p>;
 
   return (
     <div>
-      {/* Job Selector Dropdown */}
-      <div style={{ marginBottom: "20px", background: "#e9f5ec", padding: "15px", borderRadius: "8px", display: "flex", alignItems: "center", gap: "10px" }}>
-        <label style={{ fontWeight: "bold" }}>Select a Job to view applicants:</label>
-        <select 
-          value={selectedJobId} 
-          onChange={(e) => setSelectedJobId(e.target.value)}
-          style={{ padding: "8px", borderRadius: "4px", border: "1px solid #ccc", minWidth: "250px" }}
-        >
-          {jobs.length === 0 && <option value="">No jobs found</option>}
-          {jobs.map(job => (
-            <option key={job._id} value={job._id}>{job.jobTitle} (ID: {job._id})</option>
-          ))}
-        </select>
-      </div>
-
-      {!selectedJobId ? (
-        <p>Please post a job first to see applicants.</p>
-      ) : (
-        <div style={{ display: "flex", gap: "20px", padding: "20px", background: "#f9f9f9", borderRadius: "8px" }}>
-          <div style={{ width: "250px", padding: "20px", background: "#fff", borderRadius: "8px", height: "fit-content", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}>
-            <h3>Filter Candidates</h3>
-            <label style={{ display: "block", marginTop: "10px" }}>Min Experience (Years)</label>
-            <input type="number" name="minExp" value={filters.minExp} onChange={handleFilterChange} style={{ width: "100%", marginBottom: "10px", padding: "8px", border: "1px solid #ccc" }} />
-            <label style={{ display: "block" }}>Max Experience (Years)</label>
-            <input type="number" name="maxExp" value={filters.maxExp} onChange={handleFilterChange} style={{ width: "100%", marginBottom: "10px", padding: "8px", border: "1px solid #ccc" }} />
-            <label style={{ display: "block" }}>Degree Type</label>
-            <select name="degreeType" value={filters.degreeType} onChange={handleFilterChange} style={{ width: "100%", marginBottom: "10px", padding: "8px", border: "1px solid #ccc" }}>
-              <option value="">Any</option>
-              <option value="Bachelors">Bachelors</option>
-              <option value="Masters">Masters</option>
-              <option value="PhD">PhD</option>
-            </select>
-            <label style={{ display: "block" }}>Min Expected Salary ($)</label>
-            <input type="number" name="minSalary" value={filters.minSalary} onChange={handleFilterChange} style={{ width: "100%", marginBottom: "10px", padding: "8px", border: "1px solid #ccc" }} />
-          </div>
-
-          <div style={{ flex: 1 }}>
-            <h2>Applicants ({applicants.length})</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px" }}>
-              {applicants.map(app => (
-                <div key={app._id} style={{ border: "1px solid #ddd", padding: "15px", borderRadius: "8px", background: "#fff" }}>
-                  <h3 style={{ margin: "0 0 5px 0" }}>{app.applicantName}</h3>
-                  <p style={{ margin: "0 0 10px 0", color: "#666", fontSize: "14px" }}>
-                    📧 {app.applicantId} | 📱 {app.applicantPhone}
-                  </p>
-                  <hr style={{ border: "0", borderTop: "1px solid #eee", margin: "10px 0" }} />
-                  <p><strong>Experience:</strong> {app.formData.totalExperienceYears} years</p>
-                  <p><strong>Degree:</strong> {app.formData.degreeType} in {app.formData.degreeName}</p>
-                  <p><strong>Expected Salary:</strong> ${app.formData.expectedSalary}</p>
-                  {app.resumeFile && (
-                    <a href={`http://localhost:1008/uploads/applications/${app.resumeFile.filePath.split("/").pop()}`} target="_blank" rel="noreferrer" style={{ color: "#007bff", fontWeight: "bold" }}>
-                      📄 Download CV
-                    </a>
-                  )}
-                  {app.resumeFile && (
-                    <button
-                      onClick={() => handleRemoveApplicant(app._id)}
-                      style={{ marginLeft: '10px', padding: '6px 12px', background: '#e53935', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              ))}
-              {applicants.length === 0 && <p style={{ color: "#666" }}>No applicants match your criteria yet.</p>}
+      {msg && <div style={{ background: "#d1e7dd", color: "#0f5132", padding: "10px", borderRadius: "5px", marginBottom: "15px" }}>{msg}</div>}
+      <h2>Manage Job Circulars</h2>
+      <div style={{ display: "flex", gap: "10px", marginBottom: "20px", flexWrap: "wrap" }}>
+        {jobs.map(job => (
+          <div key={job._id} style={{ border: selectedJobId === job._id ? "2px solid #0a66c2" : "1px solid #ccc", padding: "15px", borderRadius: "8px", minWidth: "250px", background: "white" }}>
+            <h3 style={{ margin: "0 0 5px 0", fontSize: "16px" }}>{job.jobTitle}</h3>
+            <p style={{ margin: "0 0 10px 0", fontSize: "12px", color: job.status === "On Hold" ? "red" : "green" }}>
+              Status: <b>{job.status || "Open"}</b>
+            </p>
+            <div style={{ display: "flex", gap: "5px" }}>
+              <button onClick={() => setSelectedJobId(job._id)} className="btn-outline" style={{ padding: "5px 10px", fontSize: "12px" }}>View</button>
+              <button onClick={() => handleToggleStatus(job._id, job.status)} className="btn-outline" style={{ padding: "5px 10px", fontSize: "12px", borderColor: "#f59e0b", color: "#f59e0b" }}>
+                {job.status === "On Hold" ? "Resume" : "Hold"}
+              </button>
+              <button onClick={() => handleDeleteJob(job._id)} className="btn-outline" style={{ padding: "5px 10px", fontSize: "12px", borderColor: "red", color: "red" }}>Delete</button>
             </div>
           </div>
-        </div>
+        ))}
+        {jobs.length === 0 && <p>You haven't posted any jobs yet.</p>}
+      </div>
+
+      {selectedJobId && (
+        <>
+          <h2>Applicants ({applicants.length})</h2>
+          {applicants.length === 0 ? <p>No applicants yet.</p> : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "15px" }}>
+              {applicants.map(app => (
+                <div key={app._id} style={{ background: "white", padding: "15px", borderRadius: "8px", border: "1px solid #ddd" }}>
+                  <p><b>Email:</b> {app.userEmail}</p>
+                  <p><b>Experience:</b> {app.experience || "N/A"}</p>
+                  <p><b>Degree:</b> {app.degree || "N/A"}</p>
+                  <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+                    <a href={`http://localhost:1008/${app.resumeUrl}`} target="_blank" rel="noreferrer" className="btn-outline" style={{ padding: "5px 10px", fontSize: "12px", textDecoration: "none" }}>Download CV</a>
+                    <button onClick={() => handleRemoveApplicant(app._id)} className="btn-primary" style={{ padding: "5px 10px", fontSize: "12px", background: "#dc3545" }}>Remove</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

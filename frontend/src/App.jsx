@@ -121,6 +121,10 @@ function App() {
           💳 Subscription
         </button>
         <div style={{ marginTop: "auto", padding: "20px" }}>
+          <button onClick={() => setCurrentView("subscription")} className="nav-item" style={{ color: currentView === 'subscription' ? '#0a66c2' : '#333', background: currentView === 'subscription' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'subscription' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          💳 Subscription
+        </button>
+        <div style={{ marginTop: "auto", padding: "20px" }}>
           <button onClick={() => { setUser(null); setCurrentView("dashboard"); }} className="btn-primary" style={{ width: "100%", background: "#dc3545" }}>Logout</button>
         </div>
       </div>

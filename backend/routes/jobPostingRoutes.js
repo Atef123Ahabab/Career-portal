@@ -108,4 +108,16 @@ router.use('/', require('./applicationRoutes'));
 // Get jobs posted by a specific employer (by email)
 router.get("/user/:email", jobPostingController.getEmployerJobs);
 
+
+// Toggle Job Status (Open / On Hold / Closed)
+router.put('/:jobId/status', async (req, res) => {
+  try {
+    const { status } = req.body;
+    const job = await JobPosting.findByIdAndUpdate(req.params.jobId, { status }, { new: true });
+    res.json({ success: true, data: job });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 module.exports = router;

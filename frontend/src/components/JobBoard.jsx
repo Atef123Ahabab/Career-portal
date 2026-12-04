@@ -1,48 +1,52 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 
 const JobBoard = ({ onApply }) => {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [alertMsg, setAlertMsg] = useState("");
 
   useEffect(() => {
-    // Fetch real jobs from your database
     axios.get("http://localhost:1008/api/jobs")
-      .then(res => {
-        setJobs(res.data.data);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setLoading(false);
-      });
+      .then(res => { setJobs(res.data.data || []); setLoading(false); })
+      .catch(err => { console.error(err); setLoading(false); });
   }, []);
+
+  const handleApplyClick = (job) => {
+    if (job.status === "On Hold") {
+      setAlertMsg("⚠️ This job is currently not accepting applications. The recruiter has paused hiring. Best of luck next time!");
+    } else {
+      onApply(job._id);
+    }
+  };
 
   if (loading) return <p>Loading jobs...</p>;
 
   return (
     <div>
+      {alertMsg && (
+        <div style={{ background: "#fff3cd", color: "#856404", padding: "15px", borderRadius: "8px", marginBottom: "20px", display: "flex", justifyContent: "space-between" }}>
+          <span>{alertMsg}</span>
+          <button onClick={() => setAlertMsg("")} style={{ background: "transparent", border: "none", fontWeight: "bold", cursor: "pointer", color: "#856404" }}>✕</button>
+        </div>
+      )}
       <h2>Available Jobs</h2>
-      <p style={{ color: "#666", marginBottom: "20px" }}>Find your next opportunity and apply with just a few clicks.</p>
-      
       <div style={{ display: "grid", gap: "15px" }}>
         {jobs.map(job => (
-          <div key={job._id} style={{ background: "white", padding: "20px", borderRadius: "8px", boxShadow: "0 2px 4px rgba(0,0,0,0.05)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div>
-              <h3 style={{ margin: "0 0 5px 0" }}>{job.jobTitle}</h3>
-              <p style={{ margin: 0, color: "#666" }}>{job.location} • {job.jobType} • {job.salary?.min ? `$${job.salary.min} - $${job.salary.max}` : "Salary N/A"}</p>
-            </div>
-            <button 
-              onClick={() => onApply(job._id)}
-              style={{ padding: "10px 20px", background: "#007bff", color: "white", border: "none", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}
-            >
-              Apply Now
+          <div key={job._id} style={{ background: "white", padding: "20px", borderRadius: "8px", border: "1px solid #ddd" }}>
+            <h3>{job.jobTitle}</h3>
+            <p>{job.companyName || "Company"} - {job.location || "Location"}</p>
+            <p style={{ color: job.status === "On Hold" ? "red" : "green", fontWeight: "bold", fontSize: "12px" }}>
+              Status: {job.status || "Open"}
+            </p>
+            <button onClick={() => handleApplyClick(job)} className="btn-primary" style={{ marginTop: "10px", background: job.status === "On Hold" ? "#6c757d" : "#0a66c2" }}>
+              {job.status === "On Hold" ? "Hiring Paused" : "Apply Now"}
             </button>
           </div>
         ))}
-        {jobs.length === 0 && <p>No jobs found in the database.</p>}
       </div>
     </div>
   );
 };
+
 export default JobBoard;
