@@ -1,5 +1,6 @@
 import AdminDashboard from './components/AdminDashboard';
 import SeekerWelcomeNote from './components/SeekerWelcomeNote';
+import "./App.css";
 import React, { useState } from "react";
 import JobBoard from "./components/JobBoard";
 import RecruiterDashboard from "./components/RecruiterDashboard";

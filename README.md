@@ -252,7 +252,3 @@ cd ~/Desktop/Career-portal--main/backend && npm start
 Frontend
 cd ~/Desktop/Career-portal--main/frontend && npm run dev -- --open
 
-# complete command 
-cd ~/Desktop/Career-portal--main/backend && npm start &
-cd ~/Desktop/Career-portal--main/frontend && npm run dev -- --open &
-cd ~/Desktop/Career-portal--main/admin_dashboard && streamlit run app.py &

@@ -1,0 +1,23 @@
+/* Modern LinkedIn-style UI */
+body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f3f2ef; color: #000000e6; }
+.app-container { display: flex; min-height: 100vh; }
+.sidebar { width: 260px; background-color: #ffffff; border-right: 1px solid #d9d9d9; padding: 20px 0; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 4px 6px rgba(0,0,0,.05); }
+.sidebar h2 { padding: 0 20px; color: #0a66c2; font-weight: 700; font-size: 20px; margin-bottom: 20px; }
+.sidebar button { display: block; width: 100%; padding: 12px 20px; text-align: left; background: transparent; border: none; font-size: 15px; color: #000000e6; cursor: pointer; font-weight: 500; transition: background 0.2s; border-left: 3px solid transparent; }
+.sidebar button:hover { background-color: #f3f2ef; }
+.sidebar button.active { background-color: #e8f0fe; border-left: 3px solid #0a66c2; color: #0a66c2; font-weight: 600; }
+.main-content { flex: 1; padding: 30px; overflow-y: auto; }
+.card { background: #ffffff; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 4px 6px rgba(0,0,0,.05); padding: 24px; margin-bottom: 20px; }
+.btn-primary { background-color: #0a66c2; color: white; padding: 10px 20px; border: none; border-radius: 20px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+.btn-primary:hover { background-color: #004182; }
+.btn-outline { background-color: transparent; color: #0a66c2; padding: 8px 16px; border: 1px solid #0a66c2; border-radius: 20px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.btn-outline:hover { background-color: #e8f0fe; box-shadow: inset 0 0 0 1px #0a66c2; }
+input, select, textarea { width: 100%; padding: 12px; margin: 8px 0 16px 0; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 14px; background-color: #ffffff; box-sizing: border-box; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #0a66c2; box-shadow: 0 0 0 1px #0a66c2; }
+h2, h3 { margin-top: 0; color: #000000e6; }
+h2 { font-size: 24px; font-weight: 600; }
+h3 { font-size: 18px; font-weight: 600; }
+a { color: #0a66c2; text-decoration: none; font-weight: 600; }
+a:hover { text-decoration: underline; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } }
