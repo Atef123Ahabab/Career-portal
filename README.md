@@ -15,7 +15,8 @@ Stop:
 ## Known issues
 - FraudPage: previously required props that App.jsx did not pass. Now self-contained.
 - SkillRecommendationPage: 401 without auth header.
-- RecruiterDashboard: uses /applicants and /remove; verify backend routes exist.
+- RecruiterDashboard: all endpoints verified working (applicants, remove, employer, user).
+- SkillRecommendationPage: needs auth header (backend requires auth middleware).
 
 ## macOS/zsh pitfalls
 1. Do not paste multi-line scripts into zsh - use files.
