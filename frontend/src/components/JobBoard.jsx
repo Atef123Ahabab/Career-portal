@@ -13,7 +13,7 @@ const JobBoard = ({ onApply }) => {
   }, []);
 
   const handleApplyClick = (job) => {
-    if (job.status === "On Hold") {
+    if (job.status === "On Hold" || job.status === "Closed") {
       setAlertMsg("⚠️ This job is currently not accepting applications. The recruiter has paused hiring. Best of luck next time!");
     } else {
       onApply(job._id);
@@ -36,11 +36,11 @@ const JobBoard = ({ onApply }) => {
           <div key={job._id} style={{ background: "white", padding: "20px", borderRadius: "8px", border: "1px solid #ddd" }}>
             <h3>{job.jobTitle}</h3>
             <p>{job.companyName || "Company"} - {job.location || "Location"}</p>
-            <p style={{ color: job.status === "On Hold" ? "red" : "green", fontWeight: "bold", fontSize: "12px" }}>
+            <p style={{ color: (job.status === "On Hold" || job.status === "Closed") ? "red" : "green", fontWeight: "bold", fontSize: "12px" }}>
               Status: {job.status || "Open"}
             </p>
-            <button onClick={() => handleApplyClick(job)} className="btn-primary" style={{ marginTop: "10px", background: job.status === "On Hold" ? "#6c757d" : "#0a66c2" }}>
-              {job.status === "On Hold" ? "Hiring Paused" : "Apply Now"}
+            <button onClick={() => handleApplyClick(job)} className="btn-primary" style={{ marginTop: "10px", background: (job.status === "On Hold" || job.status === "Closed") ? "#6c757d" : "#0a66c2" }}>
+              {(job.status === "On Hold" || job.status === "Closed") ? "Not Available" : "Apply Now"}
             </button>
           </div>
         ))}

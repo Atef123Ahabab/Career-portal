@@ -31,6 +31,37 @@ router.get('/', jobPostingController.getAllJobPostings);
  * API 2.4: Get Jobs by Employer
  * GET /api/jobs/employer/:employerId
  */
+
+// Get all applications for a specific user
+router.get('/user/:email', async (req, res) => {
+  try {
+    const email = decodeURIComponent(req.params.email).toLowerCase();
+    const mongoose = require('mongoose');
+    const conn = mongoose.connection;
+    
+    // Query the applications collection directly (works whether or not model exists)
+    const apps = await conn.collection('applications')
+      .find({ $or: [{ userEmail: email }, { email: email }, { userEmail: req.params.email }, { email: req.params.email }] })
+      .toArray();
+    
+    // Enrich with job titles
+    const JobPosting = require('../models/JobPosting');
+    const enriched = await Promise.all(apps.map(async (a) => {
+      try {
+        const job = await JobPosting.findById(a.jobId);
+        return { ...a, jobTitle: job?.jobTitle || 'Job' };
+      } catch (e) {
+        return { ...a, jobTitle: 'Job' };
+      }
+    }));
+    
+    res.json({ success: true, count: enriched.length, data: enriched });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+
 router.get('/employer/:employerId', jobPostingController.getEmployerJobs);
 
 /**
