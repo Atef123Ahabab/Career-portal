@@ -1,147 +1,117 @@
-import React from 'react';
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 
-export function FraudPage({
-  flaggedUsers,
-  flaggedJobs,
-  userFlagForm,
-  jobFlagForm,
-  setUserFlagForm,
-  setJobFlagForm,
-  flagUser,
-  flagJob,
-  unflagUser,
-  unflagJob,
-}) {
-  const setByName = (setter) => (event) => {
-    const { name, value } = event.target;
-    setter((prev) => ({ ...prev, [name]: value }));
+const API = "http://localhost:1008/api";
+const emptyUserForm = { userId: "", adminId: "", riskLevel: "low", reason: "" };
+const emptyJobForm  = { jobId:  "", adminId: "", riskLevel: "low", reason: "" };
+
+const FraudPage = () => {
+  const [flaggedUsers, setFlaggedUsers] = useState([]);
+  const [flaggedJobs, setFlaggedJobs]   = useState([]);
+  const [userFlagForm, setUserFlagForm] = useState(emptyUserForm);
+  const [jobFlagForm, setJobFlagForm]   = useState(emptyJobForm);
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  const refresh = async () => {
+    setLoading(true); setErr("");
+    try {
+      const r = await axios.get(API + "/admin/flags");
+      setFlaggedUsers(r.data.flaggedUsers || []);
+      setFlaggedJobs(r.data.flaggedJobs || []);
+    } catch (e) {
+      console.error(e);
+      setErr("Failed to load flagged entities.");
+    }
+    setLoading(false);
   };
 
+  useEffect(() => { refresh(); }, []);
+
+  const setByName = (setter) => (e) =>
+    setter((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+
+  const flagUser = async (e) => {
+    e.preventDefault(); setMsg(""); setErr("");
+    try {
+      await axios.put(API + "/admin/users/" + userFlagForm.userId + "/flag", userFlagForm);
+      setUserFlagForm(emptyUserForm); setMsg("User flagged");
+      refresh();
+    } catch (error) {
+      setErr(error.response?.data?.message || "Failed to flag user");
+    }
+  };
+
+  const flagJob = async (e) => {
+    e.preventDefault(); setMsg(""); setErr("");
+    try {
+      await axios.put(API + "/admin/jobs/" + jobFlagForm.jobId + "/flag", jobFlagForm);
+      setJobFlagForm(emptyJobForm); setMsg("Job flagged");
+      refresh();
+    } catch (error) {
+      setErr(error.response?.data?.message || "Failed to flag job");
+    }
+  };
+
+  const unflagUser = async (userId) => {
+    setMsg(""); setErr("");
+    try { await axios.put(API + "/admin/users/" + userId + "/unflag", {}); setMsg("User unflagged"); refresh(); }
+    catch (error) { setErr("Failed to unflag user"); }
+  };
+
+  const unflagJob = async (jobId) => {
+    setMsg(""); setErr("");
+    try { await axios.put(API + "/admin/jobs/" + jobId + "/unflag", {}); setMsg("Job unflagged"); refresh(); }
+    catch (error) { setErr("Failed to unflag job"); }
+  };
+
+  if (loading) return <p>Loading fraud data...</p>;
+
   return (
-    <section className="grid two-col feature feature-fraud">
-      <article className="card fraud-user-card">
-        <h2>Flag Suspicious User Account</h2>
-        <form className="form-grid" onSubmit={flagUser}>
-          <input
-            name="userId"
-            value={userFlagForm.userId}
-            onChange={setByName(setUserFlagForm)}
-            placeholder="User ID"
-            required
-          />
-          <input
-            name="adminId"
-            value={userFlagForm.adminId}
-            onChange={setByName(setUserFlagForm)}
-            placeholder="Admin ID"
-            required
-          />
-          <select
-            name="riskLevel"
-            value={userFlagForm.riskLevel}
-            onChange={setByName(setUserFlagForm)}
-          >
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-          </select>
-          <textarea
-            name="reason"
-            value={userFlagForm.reason}
-            onChange={setByName(setUserFlagForm)}
-            placeholder="Fraud reason"
-            required
-          />
-          <button type="submit">Flag User</button>
-        </form>
-      </article>
+    <div>
+      {msg && <p style={{ color: "green" }}>{msg}</p>}
+      {err && <p style={{ color: "red" }}>{err}</p>}
 
-      <article className="card fraud-job-card">
-        <h2>Flag Fake/Spam Job Posting</h2>
-        <form className="form-grid" onSubmit={flagJob}>
-          <input
-            name="jobId"
-            value={jobFlagForm.jobId}
-            onChange={setByName(setJobFlagForm)}
-            placeholder="Job ID"
-            required
-          />
-          <input
-            name="adminId"
-            value={jobFlagForm.adminId}
-            onChange={setByName(setJobFlagForm)}
-            placeholder="Admin ID"
-            required
-          />
-          <select
-            name="riskLevel"
-            value={jobFlagForm.riskLevel}
-            onChange={setByName(setJobFlagForm)}
-          >
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-          </select>
-          <textarea
-            name="reason"
-            value={jobFlagForm.reason}
-            onChange={setByName(setJobFlagForm)}
-            placeholder="Spam/Fraud reason"
-            required
-          />
-          <button type="submit">Flag Job</button>
-        </form>
-      </article>
+      <h2>Flag Suspicious User Account</h2>
+      <form onSubmit={flagUser} style={{ display: "grid", gap: 8, maxWidth: 400 }}>
+        <input name="userId"  placeholder="User ID"  value={userFlagForm.userId}  onChange={setByName(setUserFlagForm)} required />
+        <input name="adminId" placeholder="Admin ID" value={userFlagForm.adminId} onChange={setByName(setUserFlagForm)} required />
+        <select name="riskLevel" value={userFlagForm.riskLevel} onChange={setByName(setUserFlagForm)}>
+          <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+        </select>
+        <input name="reason" placeholder="Reason" value={userFlagForm.reason} onChange={setByName(setUserFlagForm)} required />
+        <button type="submit">Flag User</button>
+      </form>
 
-      <article className="card flagged-user-card">
-        <h2>Flagged Users</h2>
-        <div className="list">
-          {flaggedUsers.map((user) => (
-            <div className="list-item" key={user._id}>
-              <div>
-                <h3>{user.fullName || user.userId}</h3>
-                <p>
-                  {user.userId} · Risk {user.fraudStatus?.riskLevel}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => unflagUser(user.userId)}
-              >
-                Unflag
-              </button>
-            </div>
-          ))}
-          {flaggedUsers.length === 0 ? <p>No flagged users.</p> : null}
+      <h2>Flag Fake/Spam Job Posting</h2>
+      <form onSubmit={flagJob} style={{ display: "grid", gap: 8, maxWidth: 400 }}>
+        <input name="jobId"   placeholder="Job ID"   value={jobFlagForm.jobId}   onChange={setByName(setJobFlagForm)} required />
+        <input name="adminId" placeholder="Admin ID" value={jobFlagForm.adminId} onChange={setByName(setJobFlagForm)} required />
+        <select name="riskLevel" value={jobFlagForm.riskLevel} onChange={setByName(setJobFlagForm)}>
+          <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+        </select>
+        <input name="reason" placeholder="Reason" value={jobFlagForm.reason} onChange={setByName(setJobFlagForm)} required />
+        <button type="submit">Flag Job</button>
+      </form>
+
+      <h2>Flagged Users</h2>
+      {flaggedUsers.length === 0 ? <p>No flagged users.</p> : flaggedUsers.map((u) => (
+        <div key={u.userId || u._id} style={{ border: "1px solid #ddd", padding: 8, marginBottom: 8 }}>
+          <h3>{u.fullName || u.userId || u._id}</h3>
+          <button onClick={() => unflagUser(u.userId || u._id)}>Unflag</button>
         </div>
-      </article>
+      ))}
 
-      <article className="card flagged-job-card">
-        <h2>Flagged Job Postings</h2>
-        <div className="list">
-          {flaggedJobs.map((job) => (
-            <div className="list-item" key={job._id}>
-              <div>
-                <h3>{job.jobTitle}</h3>
-                <p>
-                  {job.location} · Risk {job.fraudStatus?.riskLevel}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => unflagJob(job._id)}
-              >
-                Unflag
-              </button>
-            </div>
-          ))}
-          {flaggedJobs.length === 0 ? <p>No flagged jobs.</p> : null}
+      <h2>Flagged Job Postings</h2>
+      {flaggedJobs.length === 0 ? <p>No flagged jobs.</p> : flaggedJobs.map((j) => (
+        <div key={j._id} style={{ border: "1px solid #ddd", padding: 8, marginBottom: 8 }}>
+          <h3>{j.jobTitle}</h3>
+          <button onClick={() => unflagJob(j._id)}>Unflag</button>
         </div>
-      </article>
-    </section>
+      ))}
+    </div>
   );
-}
+};
 
 export default FraudPage;
