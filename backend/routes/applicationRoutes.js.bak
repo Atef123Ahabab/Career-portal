@@ -1,0 +1,16 @@
+const express = require('express');
+const router = express.Router();
+const multer = require('multer');
+const path = require('path');
+const applicationController = require('../controllers/applicationController');
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) { cb(null, 'uploads/applications/'); },
+  filename: function (req, file, cb) { cb(null, Date.now() + path.extname(file.originalname)); }
+});
+const upload = multer({ storage: storage });
+
+router.post('/:jobId/apply', upload.single('cv'), applicationController.applyForJob);
+router.get('/:jobId/applicants', applicationController.getJobApplicants);
+
+module.exports = router;

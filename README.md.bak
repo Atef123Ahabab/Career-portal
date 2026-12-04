@@ -1,0 +1,24 @@
+# Resume & Job Portal API
+
+A complete full-stack **Resume & Job Portal** with Node.js/Express/MongoDB backend, React (Vite) admin frontend, and a Streamlit fraud-monitoring dashboard. Supports resume upload/parsing, job posting & application management, fraud detection, audit logging, and subscriptions.
+
+Project report: https://docs.google.com/document/d/1z0mUzlm3ibUF8PoAjRP0Opmjof7yQQB8/edit
+Member 2 report: https://docs.google.com/document/d/1WOtahld1dSIH_rQznd-dm7Y3wlvkjw4gYMXRTT5fFEQ/edit
+
+---
+
+## Project in Brief
+
+**What it is.** Three-tier career portal: employers post jobs, candidates upload resumes and apply, admins detect fraud and audit activity.
+
+**Architecture.**
+- **Backend** — Node.js + Express + MongoDB. 22 REST endpoints, JWT auth, Multer uploads, audit-log middleware.
+- **Frontend** — React + Vite admin UI (jobs, fraud, audit, applications). Proxies `/api` to backend.
+- **Admin dashboard** — Streamlit fraud monitoring with coloured risk badges.
+- **Automation** — Playwright 3/3 + Newman 3/3.
+
+**Run it.**
+```bash
+cd backend && npm start                     # -> localhost:1008
+cd frontend && npm run dev                  # -> localhost:5173
+cd admin_dashboard && streamlit run app.py  # -> localhost:8501

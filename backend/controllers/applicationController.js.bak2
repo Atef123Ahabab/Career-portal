@@ -1,0 +1,59 @@
+const Application = require("../models/Application");
+const JobPosting = require("../models/JobPosting");
+
+exports.applyForJob = async (req, res) => {
+  try {
+    const { jobId } = req.params;
+    const job = await JobPosting.findById(jobId);
+    if (!job) return res.status(404).json({ success: false, message: "Job not found" });
+
+    const newApplication = new Application({
+      jobId: jobId,
+      applicantId: req.body.email,
+      applicantName: req.body.fullName,
+      applicantPhone: req.body.phone,
+      resumeFile: {
+        fileName: req.file ? req.file.originalname : null,
+        filePath: req.file ? req.file.path : null,
+        mimetype: req.file ? req.file.mimetype : null,
+      },
+      formData: {
+        totalExperienceYears: Number(req.body.totalExperienceYears) || 0,
+        degreeType: req.body.degreeType || "Not Specified",
+        degreeName: req.body.degreeName || "Not Specified",
+        expectedSalary: Number(req.body.expectedSalary) || 0
+      }
+    });
+
+    await newApplication.save();
+    job.applicantsCount = (job.applicantsCount || 0) + 1;
+    await job.save();
+
+    res.status(201).json({ success: true, message: "Application submitted!", data: newApplication });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+exports.getJobApplicants = async (req, res) => {
+  try {
+    const { jobId } = req.params;
+    const { minExp, maxExp, degreeType, minSalary } = req.query;
+    let query = { jobId: jobId };
+
+    if (minExp || maxExp) {
+      query["formData.totalExperienceYears"] = {};
+      if (minExp) query["formData.totalExperienceYears"].$gte = Number(minExp);
+      if (maxExp) query["formData.totalExperienceYears"].$lte = Number(maxExp);
+    }
+    if (degreeType) query["formData.degreeType"] = degreeType; 
+    if (minSalary) {
+      query["formData.expectedSalary"] = { $gte: Number(minSalary) };
+    }
+
+    const applicants = await Application.find(query).sort({ appliedAt: -1 });
+    res.status(200).json({ success: true, count: applicants.length, data: applicants });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
