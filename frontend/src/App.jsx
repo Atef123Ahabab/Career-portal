@@ -117,6 +117,9 @@ function App() {
           </>
         )}
 
+        <button onClick={() => setCurrentView("subscription")} className="nav-item" style={{ color: currentView === 'subscription' ? '#0a66c2' : '#333', background: currentView === 'subscription' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'subscription' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>
+          💳 Subscription
+        </button>
         <div style={{ marginTop: "auto", padding: "20px" }}>
           <button onClick={() => { setUser(null); setCurrentView("dashboard"); }} className="btn-primary" style={{ width: "100%", background: "#dc3545" }}>Logout</button>
         </div>
@@ -130,12 +133,13 @@ function App() {
         {user.role === "jobseeker" && currentView === "resume" && <ResumePage userEmail={user.email} />}
         {user.role === "jobseeker" && currentView === "skills" && <SkillRecommendationPage userEmail={user.email} />}
         {user.role === "jobseeker" && currentView === "applications" && <MyApplicationsPage userEmail={user.email} />}
+        {user.role === "jobseeker" && currentView === "subscription" && <SubscriptionPage userEmail={user.email} role={user.role} />}
 
         {user.role === "recruiter" && currentView === "dashboard" && (<RecruiterDashboard employerId={user.email} />)}
         {user.role === "recruiter" && currentView === "profile" && (<ProfilePage userEmail={user.email} role={user.role} />)}
         {user.role === "recruiter" && currentView === "create_job" && (<CreateJob employerId={user.email} onJobCreated={() => setCurrentView("applicants")} />)}
         {user.role === "recruiter" && currentView === "applicants" && (<RecruiterDashboard employerId={user.email} />)}
-        {user.role === "recruiter" && currentView === "subscription" && <SubscriptionPage userEmail={user.email} />}
+        {user.role === "recruiter" && currentView === "subscription" && <SubscriptionPage userEmail={user.email} role={user.role} />}
       </div>
     </div>
   );

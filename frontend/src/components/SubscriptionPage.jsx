@@ -1,35 +1,99 @@
 import React, { useState } from "react";
-import PaymentModal from "./PaymentModal";
 import axios from "axios";
+import PaymentModal from "./PaymentModal";
 
-const SubscriptionPage = ({ userEmail }) => {
-  const [message, setMessage] = useState("");
+const recruiterPlans = [
+  { 
+    id: "free", 
+    name: "Free", 
+    price: "$0", 
+    features: ["Basic Profile", "Apply to 5 jobs/mo"] 
+  },
+  { 
+    id: "premium", 
+    name: "Premium", 
+    price: "$29.99", 
+    features: ["Premium Profile", "Unlimited Applications", "See who viewed your profile"] 
+  },
+  { 
+    id: "enterprise", 
+    name: "Enterprise", 
+    price: "$99.99", 
+    features: ["Everything in Premium", "Featured Job Postings", "Dedicated Support"] 
+  }
+];
 
-  const handleUpgrade = async (planId) => {
+const seekerPlans = [
+  { 
+    id: "free", 
+    name: "Free", 
+    price: "$0", 
+    features: ["Basic Profile", "Apply to 5 jobs/mo"] 
+  },
+  { 
+    id: "pro", 
+    name: "Pro Seeker", 
+    price: "$19.99", 
+    features: ["Highlighted Profile", "Unlimited Applications", "Direct Message Recruiters", "See Salary Insights"] 
+  },
+  { 
+    id: "student", 
+    name: "Student Pack", 
+    price: "$4.99", 
+    features: ["Valid Student ID Required", "Resume Review by AI", "Internship Board Access", "Career Coaching Webinars"] 
+  }
+];
+
+const SubscriptionPage = ({ userEmail, role }) => {
+  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  // Determine which plans to show based on the user's role
+  const plans = role === "recruiter" ? recruiterPlans : seekerPlans;
+
+  const handlePaymentSuccess = async (planName, price) => {
+    setSelectedPlan(null);
+    setSuccessMsg(`Successfully subscribed to ${planName} (${price})!`);
+    setErrorMsg("");
+    
+    // Sync with backend
     try {
+      const planId = plans.find(p => p.name === planName)?.id || "free";
       await axios.put(`http://localhost:1008/api/subscriptions/${planId}`, { email: userEmail });
-      setMessage(`✅ Successfully upgraded to ${planId} plan!`);
-    } catch (err) {
-      setMessage("❌ Error upgrading plan.");
+    } catch (e) { 
+      console.error("Backend sync failed:", e); 
     }
   };
 
   return (
-    <div style={{ background: "white", padding: "30px", borderRadius: "8px" }}>
-      <h2>Subscription Plans</h2>
-      {message && <p style={{ padding: "10px", background: "#e9f5ec", color: "green" }}>{message}</p>}
+    <div style={{ maxWidth: "1000px", margin: "0 auto" }}>
+      <h2 style={{ color: "#0a66c2", marginBottom: "20px" }}>
+        {role === "recruiter" ? "Recruiter Subscription Plans" : "Job Seeker Subscription Plans"}
+      </h2>
       
-      <div style={{ display: "flex", gap: "20px", marginTop: "20px" }}>
-        {["Free", "Premium", "Enterprise"].map(plan => (
-          <div key={plan} style={{ flex: 1, border: "1px solid #ddd", padding: "20px", borderRadius: "8px", textAlign: "center" }}>
-            <h3>{plan}</h3>
-            <p style={{ fontSize: "24px", fontWeight: "bold" }}>${plan === "Free" ? "0" : plan === "Premium" ? "29.99" : "99.99"}</p>
-            <button onClick={() => handleUpgrade(plan)} style={{ padding: "10px", background: "#007bff", color: "white", border: "none", borderRadius: "5px", width: "100%", cursor: "pointer" }}>
-              Select {plan}
+      {successMsg && <div style={{ background: "#d1e7dd", color: "#0f5132", padding: "15px", borderRadius: "8px", marginBottom: "20px", fontWeight: "bold" }}>{successMsg}</div>}
+      {errorMsg && <div style={{ background: "#f8d7da", color: "#842029", padding: "15px", borderRadius: "8px", marginBottom: "20px" }}>{errorMsg}</div>}
+
+      <div style={{ display: "flex", gap: "20px", flexWrap: "wrap" }}>
+        {plans.map((plan) => (
+          <div key={plan.id} style={{ flex: 1, minWidth: "250px", background: "white", padding: "30px", borderRadius: "10px", boxShadow: "0 4px 12px rgba(0,0,0,0.05)", border: "1px solid #e0e0e0", textAlign: "center", display: "flex", flexDirection: "column" }}>
+            <h3 style={{ fontSize: "20px", marginBottom: "10px" }}>{plan.name}</h3>
+            <div style={{ fontSize: "28px", fontWeight: "bold", marginBottom: "20px" }}>{plan.price}</div>
+            <ul style={{ listStyle: "none", padding: 0, marginBottom: "30px", color: "#555", fontSize: "14px", lineHeight: "1.8", textAlign: "left", flex: 1 }}>
+              {plan.features.map((f, i) => <li key={i}>✓ {f}</li>)}
+            </ul>
+            <button 
+              className="btn-primary" 
+              onClick={() => setSelectedPlan(plan)}
+              style={{ width: "100%", marginTop: "auto" }}
+            >
+              Select {plan.name}
             </button>
           </div>
         ))}
       </div>
+
       {selectedPlan && (
         <PaymentModal 
           plan={selectedPlan} 
@@ -40,4 +104,5 @@ const SubscriptionPage = ({ userEmail }) => {
     </div>
   );
 };
+
 export default SubscriptionPage;
