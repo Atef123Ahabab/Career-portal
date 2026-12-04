@@ -131,7 +131,7 @@ function App() {
         {user.role === "jobseeker" && currentView === "skills" && <SkillRecommendationPage userEmail={user.email} />}
         {user.role === "jobseeker" && currentView === "applications" && <MyApplicationsPage userEmail={user.email} />}
 
-        {user.role === "recruiter" && currentView === "dashboard" && (<div><h2>Welcome, Recruiter!</h2></div>)}
+        {user.role === "recruiter" && currentView === "dashboard" && (<RecruiterDashboard employerId={user.email} />)}
         {user.role === "recruiter" && currentView === "profile" && (<ProfilePage userEmail={user.email} role={user.role} />)}
         {user.role === "recruiter" && currentView === "create_job" && (<CreateJob employerId={user.email} onJobCreated={() => setCurrentView("applicants")} />)}
         {user.role === "recruiter" && currentView === "applicants" && (<RecruiterDashboard employerId={user.email} />)}

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import PaymentModal from "./PaymentModal";
 import axios from "axios";
 
 const SubscriptionPage = ({ userEmail }) => {
@@ -29,6 +30,13 @@ const SubscriptionPage = ({ userEmail }) => {
           </div>
         ))}
       </div>
+      {selectedPlan && (
+        <PaymentModal 
+          plan={selectedPlan} 
+          onClose={() => setSelectedPlan(null)} 
+          onSuccess={handlePaymentSuccess} 
+        />
+      )}
     </div>
   );
 };
