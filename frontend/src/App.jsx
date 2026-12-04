@@ -22,24 +22,24 @@ function App() {
   // 1. LOGIN SCREEN
   if (!user) {
     return (
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh", background: "#f0f2f5" }}>
-        <div style={{ background: "white", padding: "40px", borderRadius: "10px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)", textAlign: "center" }}>
-          <h1 style={{ marginBottom: "20px" }}>Welcome to Career Portal</h1>
-          <p style={{ marginBottom: "20px", color: "#666" }}>Enter your details to continue</p>
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", backgroundColor: "#f3f2ef" }}>
+        <div style={{ background: "white", padding: "40px", borderRadius: "10px", boxShadow: "0 4px 12px rgba(0,0,0,0.1)", textAlign: "center", maxWidth: "400px", width: "100%" }}>
+          <h1 style={{ color: "#0a66c2", marginBottom: "10px", fontWeight: "700" }}>Career Portal</h1>
+          <p style={{ marginBottom: "30px", color: "#666" }}>Enter your details to continue</p>
           <form onSubmit={(e) => {
             e.preventDefault();
             localStorage.setItem('token', 'demo-token-123');
             setUser({ email: e.target.email.value, phone: e.target.phone.value, role: e.target.role.value });
             setCurrentView("dashboard");
           }} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-            <select name="role" style={{ padding: "12px", borderRadius: "5px", border: "1px solid #ccc", width: "300px" }}>
+            <select name="role" className="form-input">
               <option value="jobseeker">👤 Job Seeker</option>
               <option value="recruiter">🏢 Recruiter</option>
               <option value="admin">🛡️ Admin</option>
             </select>
-            <input type="email" name="email" placeholder="Gmail Address" required style={{ padding: "12px", borderRadius: "5px", border: "1px solid #ccc", width: "300px" }} />
-            <input type="tel" name="phone" placeholder="Phone Number" required style={{ padding: "12px", borderRadius: "5px", border: "1px solid #ccc", width: "300px" }} />
-            <button type="submit" style={{ padding: "12px", background: "#0a66c2", color: "white", border: "none", borderRadius: "20px", cursor: "pointer", fontWeight: "bold" }}>Login / Register</button>
+            <input type="email" name="email" placeholder="Gmail Address" required className="form-input" />
+            <input type="tel" name="phone" placeholder="Phone Number" required className="form-input" />
+            <button type="submit" className="btn-primary" style={{ marginTop: "10px" }}>Login / Register</button>
           </form>
         </div>
       </div>
