@@ -11,7 +11,7 @@ const RecruiterDashboard = ({ employerId }) => {
   useEffect(() => {
     axios.get(`http://localhost:1008/api/jobs/employer/${employerId}`)
       .then(res => {
-        const list = res.data.data || res.data || [];
+        const list = res.data.data || [];
         setJobs(list);
         if (list.length > 0) setSelectedJobId(list[0]._id);
         setLoadingJobs(false);
@@ -36,7 +36,7 @@ const RecruiterDashboard = ({ employerId }) => {
   };
 
   const handleDeleteJob = async (jobId) => {
-    if (!window.confirm("Are you sure you want to delete this job?")) return;
+    if (!window.confirm("Are you sure you want to delete this job? This will also remove it from all seekers.")) return;
     try {
       await axios.delete(`http://localhost:1008/api/jobs/${jobId}`);
       setMsg("Job deleted successfully.");
@@ -48,7 +48,7 @@ const RecruiterDashboard = ({ employerId }) => {
   const handleRemoveApplicant = async (appId) => {
     try {
       await axios.put(`http://localhost:1008/api/jobs/applications/${appId}/remove`);
-      setMsg("Applicant removed.");
+      setMsg("Applicant removed from this role.");
     } catch (err) { console.error(err); }
   };
 
@@ -60,7 +60,7 @@ const RecruiterDashboard = ({ employerId }) => {
       <h2>Manage Job Circulars</h2>
       <div style={{ display: "flex", gap: "10px", marginBottom: "20px", flexWrap: "wrap" }}>
         {jobs.map(job => (
-          <div key={job._id} style={{ border: selectedJobId === job._id ? "2px solid #0a66c2" : "1px solid #ccc", padding: "15px", borderRadius: "8px", minWidth: "250px", background: "white" }}>
+          <div key={job._id} style={{ border: selectedJobId === job._id ? "2px solid #0a66c2" : "1px solid #ccc", padding: "15px", borderRadius: "8px", minWidth: "280px", background: "white" }}>
             <h3 style={{ margin: "0 0 5px 0", fontSize: "16px" }}>{job.jobTitle}</h3>
             <p style={{ margin: "0 0 10px 0", fontSize: "12px", color: job.status === "On Hold" ? "red" : "green" }}>
               Status: <b>{job.status || "Open"}</b>

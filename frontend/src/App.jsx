@@ -118,7 +118,6 @@ function App() {
         )}
 
         <button onClick={() => { setUser(null); setCurrentView("dashboard"); }} className="btn-primary" style={{ width: "100%", background: "#dc3545" }}>Logout</button>
-        </div>
       </div>
 
       <div className="main-content">
