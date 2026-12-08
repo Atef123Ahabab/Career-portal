@@ -172,4 +172,64 @@ router.get('/user/:email', async (req, res) => {
   }
 });
 
+
+// ============================================================
+// GET /api/jobs/search/candidates → Global Candidate Search
+// ============================================================
+// ============================================================
+// GET /api/jobs/search/candidates → Search candidates by job + filters
+// ============================================================
+router.get('/search/candidates', async (req, res) => {
+  try {
+    const { jobId, degree, experience, expectedSalary, keyword } = req.query;
+    const mongoose = require('mongoose');
+    const db = mongoose.connection.db;
+
+    // Build query dynamically
+    let query = {};
+
+    // 1. Filter by job (only if jobId provided and valid)
+    if (jobId && jobId !== '' && mongoose.Types.ObjectId.isValid(jobId)) {
+      query.jobId = new mongoose.Types.ObjectId(jobId);
+    }
+
+    // 2. Degree exact match
+    if (degree && degree !== 'Any') {
+      query.degree = { $regex: new RegExp('^' + degree + '$', 'i') };
+    }
+
+    // 3. Experience exact value (min matched by exact number)
+    if (experience) {
+      query.experience = { $gte: Number(experience) };
+    }
+
+    // 4. Expected salary exact value — should equal
+    if (expectedSalary) {
+      query.expectedSalary = Number(expectedSalary);
+    }
+
+    // 5. Keyword (name or email)
+    if (keyword) {
+      query.$or = [
+        { userEmail: { $regex: keyword, $options: 'i' } },
+        { fullName: { $regex: keyword, $options: 'i' } }
+      ];
+    }
+
+    // Fetch from BOTH collections to be safe
+    const apps1 = await db.collection('applications').find(query).toArray();
+    const apps2 = await db.collection('jobapplications').find(query).toArray();
+
+    // Deduplicate by _id
+    const combined = [...apps1, ...apps2];
+    const unique = Array.from(new Map(combined.map(item => [item._id.toString(), item])).values());
+
+    res.status(200).json({ success: true, count: unique.length, data: unique });
+  } catch (err) {
+    console.error("Search Error:", err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 module.exports = router;
+
