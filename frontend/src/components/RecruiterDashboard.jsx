@@ -1,18 +1,14 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 
-const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob }) => {
+const RecruiterDashboard = ({ employerId, activeView }) => {
   const [jobs, setJobs] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState(null);
   const [applicants, setApplicants] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState(initialTab);
 
-  useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
-
+  // 1. Fetch Jobs on load
   useEffect(() => {
     fetchJobs();
   }, [employerId]);
@@ -25,7 +21,7 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
       const finalJobs = Array.isArray(jobList) ? jobList : [];
       setJobs(finalJobs);
       
-      if (finalJobs.length > 0 && !selectedJobId) {
+      if (finalJobs.length > 0) {
         setSelectedJobId(finalJobs[0]._id);
       }
     } catch (err) {
@@ -36,6 +32,7 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
     }
   };
 
+  // 2. Fetch Applicants when a job is selected
   useEffect(() => {
     if (selectedJobId) {
       fetchApplicants(selectedJobId);
@@ -56,6 +53,7 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
     }
   };
 
+  // 3. Handle Job Status Change (Hold / Open)
   const handleStatusChange = async (jobId, currentStatus) => {
     const newStatus = currentStatus === "Open" ? "On Hold" : "Open";
     try {
@@ -66,6 +64,7 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
     }
   };
 
+  // 4. Handle Job Delete
   const handleDelete = async (jobId) => {
     if (!window.confirm("Are you sure you want to delete this job?")) return;
     try {
@@ -80,6 +79,7 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
     }
   };
 
+  // 5. Handle Applicant Remove
   const handleRemoveApplicant = async (appId) => {
     if (!window.confirm("Remove this applicant?")) return;
     try {
@@ -92,36 +92,12 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
 
   return (
     <div style={{ padding: "10px" }}>
-      
-      {/* Universal Tabs inside Dashboard */}
-      <div style={{ display: "flex", gap: "20px", borderBottom: "1px solid #e0e0e0", marginBottom: "20px", paddingBottom: "10px" }}>
-        <button 
-          onClick={() => setActiveTab("dashboard")}
-          style={{ background: "none", border: "none", fontSize: "16px", fontWeight: activeTab === "dashboard" ? "bold" : "normal", color: activeTab === "dashboard" ? "#0a66c2" : "#666", cursor: "pointer", borderBottom: activeTab === "dashboard" ? "2px solid #0a66c2" : "none", paddingBottom: "5px" }}
-        >
-          Manage Job Circulars
-        </button>
-        <button 
-          onClick={() => setActiveTab("applicants")}
-          style={{ background: "none", border: "none", fontSize: "16px", fontWeight: activeTab === "applicants" ? "bold" : "normal", color: activeTab === "applicants" ? "#0a66c2" : "#666", cursor: "pointer", borderBottom: activeTab === "applicants" ? "2px solid #0a66c2" : "none", paddingBottom: "5px" }}
-        >
-          View Applicants
-        </button>
-        {onPostJob && (
-          <button 
-            onClick={onPostJob}
-            style={{ background: "none", border: "none", fontSize: "16px", color: "#0a66c2", cursor: "pointer", marginLeft: "auto" }}
-          >
-            + Post a New Job
-          </button>
-        )}
-      </div>
-
       {error && <p style={{ color: "red", marginBottom: "15px" }}>{error}</p>}
 
-      {/* DASHBOARD TAB */}
-      {activeTab === "dashboard" && (
+      {/* DASHBOARD VIEW (Manage Job Circulars) */}
+      {activeView === "dashboard" && (
         <>
+          <h2 style={{ fontSize: "24px", marginBottom: "20px", color: "#333" }}>Manage Job Circulars</h2>
           <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", marginBottom: "30px" }}>
             {jobs.map((job) => (
               <div
@@ -146,7 +122,7 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
                 </p>
                 <div style={{ display: "flex", gap: "10px" }}>
                   <button
-                    onClick={(e) => { e.stopPropagation(); setActiveTab("applicants"); setSelectedJobId(job._id); }}
+                    onClick={(e) => { e.stopPropagation(); /* Just selects, doesn't change view */ setSelectedJobId(job._id); }}
                     style={{ padding: "5px 12px", border: "1px solid #0a66c2", background: "transparent", color: "#0a66c2", borderRadius: "15px", cursor: "pointer", fontWeight: "bold" }}
                   >
                     View
@@ -207,9 +183,11 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
         </>
       )}
 
-      {/* APPLICANTS TAB (Dedicated view) */}
-      {activeTab === "applicants" && (
+      {/* VIEW APPLICANTS TAB (Sidebar "View Applicants" link) */}
+      {activeView === "applicants" && (
         <div style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #ddd", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}>
+          <h2 style={{ fontSize: "24px", marginBottom: "20px", color: "#333" }}>All Applicants</h2>
+          
           <div style={{ marginBottom: "20px" }}>
             <label style={{ fontWeight: "bold", marginRight: "10px" }}>Select Job: </label>
             <select 
@@ -223,9 +201,6 @@ const RecruiterDashboard = ({ employerId, initialTab = "dashboard", onPostJob })
             </select>
           </div>
           
-          <h3 style={{ fontSize: "20px", marginBottom: "15px", borderBottom: "1px solid #eee", paddingBottom: "10px" }}>
-            All Applicants ({applicants.length})
-          </h3>
           {applicants.length === 0 ? (
             <p style={{ color: "#666" }}>No applicants for this job yet.</p>
           ) : (
