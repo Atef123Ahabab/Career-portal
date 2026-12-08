@@ -12,6 +12,8 @@ const ApplyForm = ({ jobId, userEmail, userPhone }) => {
   });
   const [status, setStatus] = useState({ type: '', message: '' });
   const [loading, setLoading] = useState(false);
+  
+  // Drag and drop state
   const [isDragging, setIsDragging] = useState(false);
 
   const handleDragOver = (e) => {
@@ -53,10 +55,11 @@ const ApplyForm = ({ jobId, userEmail, userPhone }) => {
       await axios.put(`http://localhost:1008/api/jobs/${jobId}/apply`, data, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      setStatus({ type: 'success', message: 'Application submitted successfully! Redirecting...' });
+      setStatus({ type: 'success', message: 'Application submitted successfully!' });
       setTimeout(() => { window.location.reload(); }, 1500);
     } catch (err) {
-      setStatus({ type: 'error', message: err.response?.data?.message || err.message || 'Error submitting application.' });
+      const msg = err.response?.data?.message || err.message || 'Error submitting.';
+      setStatus({ type: 'error', message: msg });
     } finally {
       setLoading(false);
     }
@@ -77,7 +80,7 @@ const ApplyForm = ({ jobId, userEmail, userPhone }) => {
         <input type="text" placeholder="Full Name" required value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '5px' }} />
         <input type="tel" placeholder="Phone" required value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '5px' }} />
         
-        {/* DRAG AND DROP BOX */}
+        {/* DRAG AND DROP BOX (Matched to Recruiter Style) */}
         <div 
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
