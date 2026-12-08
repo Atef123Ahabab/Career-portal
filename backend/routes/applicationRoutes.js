@@ -1,180 +1,174 @@
 const express = require('express');
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const router = express.Router();
-
-// Setup Multer for file uploads
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const dir = path.join(__dirname, '../uploads/applications');
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    cb(null, dir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + '-' + file.originalname);
-  }
-});
-const upload = multer({ storage: storage });
 const mongoose = require('mongoose');
 
-// ─── SAFETY HELPERS ───
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^\+?[\d\s()-]{7,20}$/;
-
-// Simple in-memory rate limiter: max 5 applications per email per minute
-const rateLimits = new Map();
-function checkRateLimit(email) {
-  const now = Date.now();
-  const windowMs = 60 * 1000;
-  const maxAttempts = 5;
-  const record = rateLimits.get(email) || { count: 0, reset: now + windowMs };
-  if (now > record.reset) {
-    record.count = 0;
-    record.reset = now + windowMs;
-  }
-  record.count++;
-  rateLimits.set(email, record);
-  return record.count <= maxAttempts;
-}
-
-// ─── 1. GET USER APPLICATIONS ───
-router.get('/user/:email', async (req, res) => {
-  try {
-    const email = decodeURIComponent(req.params.email).toLowerCase();
-    if (!EMAIL_RE.test(email)) {
-      return res.status(400).json({ success: false, message: 'Invalid email format.' });
-    }
-    const apps = await mongoose.connection.collection('applications')
-      .find({ $or: [{ userEmail: email }, { email: email }] }).toArray();
-    const JobPosting = require('../models/JobPosting');
-    const enriched = await Promise.all(apps.map(async (a) => {
-      try {
-        const job = await JobPosting.findById(a.jobId);
-        return { ...a, jobTitle: job?.jobTitle || 'Job' };
-      } catch (e) { return { ...a, jobTitle: 'Job' }; }
-    }));
-    res.json({ success: true, count: enriched.length, data: enriched });
-  } catch (err) {
-    res.status(500).json({ success: false, message: 'Server error.' });
-  }
-});
-
-// ─── 2. APPLY FOR JOB (with all safety checks) ───
-router.put('/:jobId/apply', upload.single('resume'), async (req, res) => {
+// ============================================================
+// PUT /api/jobs/:jobId/apply  → Apply to a job
+// ============================================================
+router.put('/:jobId/apply', async (req, res) => {
   try {
     const { jobId } = req.params;
-    const { userEmail, fullName, phone, experience, degree, expectedSalary, currentSalary, age } = req.body;
-    const mongoose = require('mongoose');
+    const { userEmail, fullName, phone, experience, degree, expectedSalary } = req.body;
 
-    if (!userEmail) return res.status(400).json({ success: false, message: "Email is required." });
-    if (!mongoose.Types.ObjectId.isValid(jobId)) return res.status(400).json({ success: false, message: "Invalid Job ID." });
-
-    let finalResumeUrl = "No CV Attached";
-    if (req.file) {
-      finalResumeUrl = `/uploads/applications/${req.file.filename}`;
+    // ---- SAFETY VALIDATION ----
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!userEmail || !emailRegex.test(userEmail)) {
+      return res.status(400).json({ success: false, message: "Invalid email address." });
+    }
+    const phoneRegex = /^[+]?[0-9]{7,15}$/;
+    if (!phone || !phoneRegex.test(String(phone).replace(/[\s-]/g, ''))) {
+      return res.status(400).json({ success: false, message: "Invalid phone number." });
     }
 
+    // ---- VALIDATE jobId ----
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({ success: false, message: "Invalid Job ID." });
+    }
+    const jobObjectId = new mongoose.Types.ObjectId(jobId);
+
     const db = mongoose.connection.db;
-    const job = await db.collection('jobpostings').findOne({ _id: new mongoose.Types.ObjectId(jobId) });
-    
-    if (!job) return res.status(404).json({ success: false, message: "Job not found." });
-    if (job.status !== 'Open') return res.status(400).json({ success: false, message: "This job is not accepting applications." });
 
-    // Duplicate check using RAW db
-    const existingApp = await db.collection('applications').findOne({ 
-      jobId: new mongoose.Types.ObjectId(jobId), 
-      userEmail: userEmail 
+    // ---- CHECK JOB EXISTS AND IS OPEN ----
+    const job = await db.collection('jobpostings').findOne({ _id: jobObjectId });
+    if (!job) {
+      return res.status(404).json({ success: false, message: "Job not found." });
+    }
+    if (job.status !== 'Open') {
+      return res.status(400).json({ success: false, message: "This job is not accepting applications." });
+    }
+
+    // ---- DUPLICATE PREVENTION ----
+    const existing = await db.collection('applications').findOne({ 
+      jobId: jobObjectId, 
+      userEmail 
     });
-    
-    if (existingApp) return res.status(409).json({ success: false, message: "You have already applied to this job." });
+    if (existing) {
+      return res.status(409).json({ success: false, message: "You have already applied to this job." });
+    }
 
-    const appRecord = {
-      jobId: new mongoose.Types.ObjectId(jobId),
+    // ---- RESUME URL ----
+    let resumeUrl = "No CV Attached";
+    if (req.file) {
+      resumeUrl = `/uploads/applications/${req.file.filename}`;
+    } else if (req.body.resumeUrl) {
+      const sanitized = String(req.body.resumeUrl).replace(/<script|javascript:/gi, '');
+      resumeUrl = sanitized.slice(0, 500);
+    }
+
+    // ---- INSERT ----
+    const record = {
+      jobId: jobObjectId,
       userEmail,
-      fullName: fullName || "",
-      phone: phone || "",
+      fullName: String(fullName || '').slice(0, 100),
+      phone: String(phone).slice(0, 30),
       experience: Number(experience) || 0,
-      degree: degree || "",
-      resumeUrl: finalResumeUrl,
+      degree: String(degree || '').slice(0, 100),
+      resumeUrl,
       expectedSalary: Number(expectedSalary) || 0,
-      currentSalary: Number(currentSalary) || 0,
-      age: Number(age) || 0,
-      status: "Under Review",
+      status: 'Under Review',
       createdAt: new Date()
     };
 
-    const result = await db.collection('applications').insertOne(appRecord);
-    return res.status(200).json({ success: true, message: "Application submitted successfully!", data: { _id: result.insertedId, ...appRecord } });
+    const result = await db.collection('applications').insertOne(record);
+    return res.status(200).json({ 
+      success: true, 
+      message: "Application submitted successfully!", 
+      data: { _id: result.insertedId, ...record } 
+    });
 
   } catch (err) {
     console.error("Apply Error:", err);
-    res.status(500).json({ success: false, message: err.message || "Internal server error." });
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 
+// ============================================================
+// GET /api/jobs/:jobId/applicants  → Get all applicants
+// ============================================================
 router.get('/:jobId/applicants', async (req, res) => {
   try {
-    const mongoose = require('mongoose');
-    const jobId = mongoose.Types.ObjectId.isValid(req.params.jobId)
-      ? new mongoose.Types.ObjectId(req.params.jobId)
-      : req.params.jobId;
-    const apps = await mongoose.connection.collection('applications')
-      .find({ jobId: jobId }).toArray();
+    const { jobId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({ success: false, message: "Invalid Job ID." });
+    }
+    const jobObjectId = new mongoose.Types.ObjectId(jobId);
+    const db = mongoose.connection.db;
+
+    const apps = await db.collection('applications').find({ jobId: jobObjectId }).toArray();
     const normalized = apps.map(a => ({
       _id: a._id,
       jobId: a.jobId,
-      userEmail: String(a.userEmail || a.email || 'Unknown').slice(0, 200),
-      fullName: String(a.fullName || '').slice(0, 100),
-      phone: String(a.phone || 'N/A').slice(0, 30),
-      experience: a.experience || 'N/A',
-      degree: String(a.degree || 'N/A').slice(0, 100),
+      userEmail: a.userEmail || a.email || 'Unknown',
+      fullName: a.fullName || '',
+      phone: a.phone || 'N/A',
+      experience: a.experience || 0,
+      degree: a.degree || 'N/A',
       resumeUrl: a.resumeUrl || a.cvUrl || null,
       status: a.status || 'Under Review'
     }));
-    res.json({ success: true, data: normalized });
+
+    res.status(200).json({ success: true, count: normalized.length, data: normalized });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Server error.' });
+    console.error("Fetch Applicants Error:", err);
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// ─── 4. TOGGLE JOB STATUS (with ownership verification) ───
+// ============================================================
+// PUT /api/jobs/:jobId/status  → Hold/Resume job
+// ============================================================
 router.put('/:jobId/status', async (req, res) => {
   try {
-    const JobPosting = require('../models/JobPosting');
-    const { status, employerId } = req.body;
-    if (!['Open', 'On Hold', 'Closed'].includes(status)) {
-      return res.status(400).json({ success: false, message: 'Invalid status.' });
+    const { jobId } = req.params;
+    const { status } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({ success: false, message: "Invalid Job ID." });
     }
-    const job = await JobPosting.findById(req.params.jobId);
-    if (!job) return res.status(404).json({ success: false, message: 'Job not found.' });
-
-    // SAFETY 6: Ownership verification — only job owner can toggle
-    if (employerId && job.employerId && String(job.employerId).toLowerCase() !== String(employerId).toLowerCase()) {
-      return res.status(403).json({ success: false, message: 'You do not own this job posting.' });
+    const db = mongoose.connection.db;
+    const result = await db.collection('jobpostings').updateOne(
+      { _id: new mongoose.Types.ObjectId(jobId) },
+      { $set: { status } }
+    );
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ success: false, message: "Job not found." });
     }
-
-    const updated = await JobPosting.findByIdAndUpdate(req.params.jobId, { status }, { new: true });
-    res.json({ success: true, data: updated });
+    res.status(200).json({ success: true, message: `Status updated to ${status}` });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Server error.' });
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// ─── 5. REMOVE APPLICANT (with safe ObjectId parsing) ───
-router.put('/applications/:applicationId/remove', async (req, res) => {
+// ============================================================
+// PUT /api/jobs/applications/:id/remove  → Remove applicant
+// ============================================================
+router.put('/applications/:id/remove', async (req, res) => {
   try {
-    const { applicationId } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(applicationId)) {
-      return res.status(400).json({ success: false, message: 'Invalid application ID.' });
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid Application ID." });
     }
-    await mongoose.connection.collection('applications').deleteOne({
-      _id: new mongoose.Types.ObjectId(applicationId)
-    });
-    res.json({ success: true, message: 'Applicant removed' });
+    const db = mongoose.connection.db;
+    const result = await db.collection('applications').updateOne(
+      { _id: new mongoose.Types.ObjectId(id) },
+      { $set: { status: 'Removed' } }
+    );
+    res.status(200).json({ success: true, message: "Applicant removed." });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Server error.' });
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ============================================================
+// GET /api/jobs/user/:email  → Get applications by user
+// ============================================================
+router.get('/user/:email', async (req, res) => {
+  try {
+    const { email } = req.params;
+    const db = mongoose.connection.db;
+    const apps = await db.collection('applications').find({ userEmail: email }).toArray();
+    res.status(200).json({ success: true, count: apps.length, data: apps });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
   }
 });
 
