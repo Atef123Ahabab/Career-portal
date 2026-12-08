@@ -4,6 +4,7 @@ import "./App.css";
 import React, { useState } from "react";
 import JobBoard from "./components/JobBoard";
 import RecruiterDashboard from "./components/RecruiterDashboard";
+import RecruiterWelcome from "./components/RecruiterWelcome";
 import ApplyForm from "./components/ApplyForm";
 import CreateJob from "./components/CreateJob";
 import ResumePage from "./components/ResumePage";
@@ -109,11 +110,16 @@ function App() {
 
         {user.role === "recruiter" && (
           <>
-            <button onClick={() => setCurrentView("dashboard")} className={currentView === "dashboard" ? "active" : ""}>🏠 Dashboard</button>
-            <button onClick={() => setCurrentView("profile")} className={currentView === "profile" ? "active" : ""}>👤 My Profile</button>
-            <button onClick={() => setCurrentView("create_job")} className={currentView === "create_job" ? "active" : ""}>➕ Post a Job</button>
-            <button onClick={() => setCurrentView("applicants")} className={currentView === "applicants" ? "active" : ""}>👥 View Applicants</button>
-            <button onClick={() => setCurrentView("subscription")} className={currentView === "subscription" ? "active" : ""}>💳 Subscription</button>
+            
+
+            <button onClick={() => setCurrentView("dashboard")} className="nav-item" style={{ color: currentView === 'dashboard' ? '#0a66c2' : '#333', background: currentView === 'dashboard' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'dashboard' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>🏠 Dashboard</button>
+            <button onClick={() => setCurrentView("manage")} className="nav-item" style={{ color: currentView === 'manage' ? '#0a66c2' : '#333', background: currentView === 'manage' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'manage' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>📋 Manage Job Circulars</button>
+            <button onClick={() => setCurrentView("profile")} className="nav-item" style={{ color: currentView === 'profile' ? '#0a66c2' : '#333', background: currentView === 'profile' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'profile' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>👤 My Profile</button>
+            <button onClick={() => setCurrentView("create_job")} className="nav-item" style={{ color: currentView === 'create_job' ? '#0a66c2' : '#333', background: currentView === 'create_job' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'create_job' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>➕ Post a Job</button>
+            <button onClick={() => setCurrentView("applicants")} className="nav-item" style={{ color: currentView === 'applicants' ? '#0a66c2' : '#333', background: currentView === 'applicants' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'applicants' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>👥 View Applicants</button>
+            <button onClick={() => setCurrentView("subscription")} className="nav-item" style={{ color: currentView === 'subscription' ? '#0a66c2' : '#333', background: currentView === 'subscription' ? '#e8f0fe' : 'transparent', border: 'none', padding: '10px 20px', textAlign: 'left', cursor: 'pointer', width: '100%', borderRadius: '5px', fontWeight: currentView === 'subscription' ? 'bold' : 'normal', display: 'flex', alignItems: 'center', gap: '10px' }}>💳 Subscription</button>
+    
+
           </>
         )}
 
@@ -130,10 +136,10 @@ function App() {
         {user.role === "jobseeker" && currentView === "applications" && <MyApplicationsPage userEmail={user.email} />}
         {user.role === "jobseeker" && currentView === "subscription" && <SubscriptionPage userEmail={user.email} role={user.role} />}
 
-        {user.role === "recruiter" && currentView === "dashboard" && (<RecruiterDashboard employerId={user.email} />)}
+        {user.role === "recruiter" && currentView === "dashboard" && <RecruiterWelcome user={user} />} />)}
         {user.role === "recruiter" && currentView === "profile" && (<ProfilePage userEmail={user.email} role={user.role} />)}
         {user.role === "recruiter" && currentView === "create_job" && (<CreateJob employerId={user.email} onJobCreated={() => setCurrentView("applicants")} />)}
-        {user.role === "recruiter" && currentView === "applicants" && (<RecruiterDashboard employerId={user.email} activeView="applicants" />)}
+        {user.role === "recruiter" && currentView === "applicants" && <RecruiterDashboard employerId={user.email} activeView="applicants" />} activeView="applicants" />)}
         {user.role === "recruiter" && currentView === "subscription" && <SubscriptionPage userEmail={user.email} role={user.role} />}
       </div>
     </div>

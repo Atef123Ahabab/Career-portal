@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 
-const RecruiterDashboard = ({ employerId, activeView = "dashboard" }) => {
+const RecruiterDashboard = ({ employerId, activeView = "manage" }) => {
   const [jobs, setJobs] = useState([]);
   const [selectedJobId, setSelectedJobId] = useState(null);
   const [applicants, setApplicants] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // 1. Fetch Jobs on load
   useEffect(() => {
     fetchJobs();
   }, [employerId]);
@@ -32,7 +31,6 @@ const RecruiterDashboard = ({ employerId, activeView = "dashboard" }) => {
     }
   };
 
-  // 2. Fetch Applicants when a job is selected
   useEffect(() => {
     if (selectedJobId) {
       fetchApplicants(selectedJobId);
@@ -53,7 +51,6 @@ const RecruiterDashboard = ({ employerId, activeView = "dashboard" }) => {
     }
   };
 
-  // 3. Handle Job Status Change (Hold / Open)
   const handleStatusChange = async (jobId, currentStatus) => {
     const newStatus = currentStatus === "Open" ? "On Hold" : "Open";
     try {
@@ -64,7 +61,6 @@ const RecruiterDashboard = ({ employerId, activeView = "dashboard" }) => {
     }
   };
 
-  // 4. Handle Job Delete
   const handleDelete = async (jobId) => {
     if (!window.confirm("Are you sure you want to delete this job?")) return;
     try {
@@ -79,7 +75,6 @@ const RecruiterDashboard = ({ employerId, activeView = "dashboard" }) => {
     }
   };
 
-  // 5. Handle Applicant Remove
   const handleRemoveApplicant = async (appId) => {
     if (!window.confirm("Remove this applicant?")) return;
     try {
@@ -92,98 +87,82 @@ const RecruiterDashboard = ({ employerId, activeView = "dashboard" }) => {
 
   return (
     <div style={{ padding: "10px" }}>
-      
-      {/* Universal Tabs inside Dashboard - Matches Screenshot 2 */}
-      <div style={{ display: "flex", gap: "20px", borderBottom: "1px solid #e0e0e0", marginBottom: "20px", paddingBottom: "10px" }}>
-        <button 
-          onClick={() => window.location.hash = "#dashboard"}
-          style={{ background: "none", border: "none", fontSize: "16px", fontWeight: activeView === "dashboard" ? "bold" : "normal", color: activeView === "dashboard" ? "#0a66c2" : "#666", cursor: "pointer", borderBottom: activeView === "dashboard" ? "2px solid #0a66c2" : "none", paddingBottom: "5px" }}
-        >
-          Manage Job Circulars
-        </button>
-        <button 
-          onClick={() => window.location.hash = "#applicants"}
-          style={{ background: "none", border: "none", fontSize: "16px", fontWeight: activeView === "applicants" ? "bold" : "normal", color: activeView === "applicants" ? "#0a66c2" : "#666", cursor: "pointer", borderBottom: activeView === "applicants" ? "2px solid #0a66c2" : "none", paddingBottom: "5px" }}
-        >
-          View Applicants
-        </button>
-      </div>
-
       {error && <p style={{ color: "red", marginBottom: "15px" }}>{error}</p>}
 
-      {/* JOB CARDS (Visible on BOTH tabs, exactly like screenshot) */}
-      <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", marginBottom: "30px" }}>
-        {jobs.map((job) => (
-          <div
-            key={job._id}
-            onClick={() => setSelectedJobId(job._id)}
-            style={{
-              border: job._id === selectedJobId ? "2px solid #0a66c2" : "1px solid #ddd",
-              padding: "15px",
-              borderRadius: "8px",
-              cursor: "pointer",
-              minWidth: "280px",
-              background: "#fff",
-              boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-            }}
-          >
-            <h3 style={{ margin: "0 0 10px 0", fontSize: "18px", color: "#333" }}>{job.jobTitle}</h3>
-            <p style={{ margin: "0 0 15px 0", fontSize: "14px" }}>
-              Status:{" "}
-              <span style={{ color: job.status === "Open" ? "green" : "red", fontWeight: "bold" }}>
-                {job.status}
-              </span>
-            </p>
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                onClick={(e) => { e.stopPropagation(); setSelectedJobId(job._id); }}
-                style={{ padding: "5px 12px", border: "1px solid #0a66c2", background: "transparent", color: "#0a66c2", borderRadius: "15px", cursor: "pointer", fontWeight: "bold" }}
+      {/* MANAGE JOB CIRCULARS VIEW */}
+      {activeView === "manage" && (
+        <>
+          <h2 style={{ fontSize: "24px", marginBottom: "20px", color: "#333" }}>Manage Job Circulars</h2>
+          <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", marginBottom: "30px" }}>
+            {jobs.map((job) => (
+              <div
+                key={job._id}
+                onClick={() => setSelectedJobId(job._id)}
+                style={{
+                  border: job._id === selectedJobId ? "2px solid #0a66c2" : "1px solid #ddd",
+                  padding: "15px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  minWidth: "280px",
+                  background: "#fff",
+                  boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
+                }}
               >
-                View
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); handleStatusChange(job._id, job.status); }}
-                style={{ padding: "5px 12px", border: "1px solid #f0ad4e", background: "transparent", color: "#f0ad4e", borderRadius: "15px", cursor: "pointer", fontWeight: "bold" }}
-              >
-                {job.status === "Open" ? "Hold" : "Resume"}
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); handleDelete(job._id); }}
-                style={{ padding: "5px 12px", border: "1px solid #dc3545", background: "transparent", color: "#dc3545", borderRadius: "15px", cursor: "pointer", fontWeight: "bold" }}
-              >
-                Delete
-              </button>
-            </div>
+                <h3 style={{ margin: "0 0 10px 0", fontSize: "18px", color: "#333" }}>{job.jobTitle}</h3>
+                <p style={{ margin: "0 0 15px 0", fontSize: "14px" }}>
+                  Status:{" "}
+                  <span style={{ color: job.status === "Open" ? "green" : "red", fontWeight: "bold" }}>
+                    {job.status}
+                  </span>
+                </p>
+                <div style={{ display: "flex", gap: "10px" }}>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setSelectedJobId(job._id); }}
+                    style={{ padding: "5px 12px", border: "1px solid #0a66c2", background: "transparent", color: "#0a66c2", borderRadius: "15px", cursor: "pointer", fontWeight: "bold" }}
+                  >
+                    View
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleStatusChange(job._id, job.status); }}
+                    style={{ padding: "5px 12px", border: "1px solid #f0ad4e", background: "transparent", color: "#f0ad4e", borderRadius: "15px", cursor: "pointer", fontWeight: "bold" }}
+                  >
+                    {job.status === "Open" ? "Hold" : "Resume"}
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleDelete(job._id); }}
+                    style={{ padding: "5px 12px", border: "1px solid #dc3545", background: "transparent", color: "#dc3545", borderRadius: "15px", cursor: "pointer", fontWeight: "bold" }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
 
-      {/* APPLICANTS LIST (Visible on BOTH tabs, matches screenshot) */}
-      {selectedJobId && (
+      {/* VIEW APPLICANTS VIEW */}
+      {activeView === "applicants" && (
         <div style={{ background: "#fff", padding: "20px", borderRadius: "8px", border: "1px solid #ddd", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}>
-          <h3 style={{ fontSize: "20px", marginBottom: "15px", borderBottom: "1px solid #eee", paddingBottom: "10px" }}>
-            {activeView === "dashboard" ? "Applicants for Selected Job" : "All Applicants"} ({applicants.length})
-          </h3>
+          <h2 style={{ fontSize: "24px", marginBottom: "20px", color: "#333" }}>All Applicants</h2>
           
-          {activeView === "applicants" && (
-            <div style={{ marginBottom: "20px" }}>
-              <label style={{ fontWeight: "bold", marginRight: "10px" }}>Select Job: </label>
-              <select 
-                value={selectedJobId || ""} 
-                onChange={(e) => setSelectedJobId(e.target.value)}
-                style={{ padding: "8px", borderRadius: "4px", border: "1px solid #ccc", minWidth: "250px" }}
-              >
-                {jobs.map(j => (
-                  <option key={j._id} value={j._id}>{j.jobTitle} ({j.status})</option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div style={{ marginBottom: "20px" }}>
+            <label style={{ fontWeight: "bold", marginRight: "10px" }}>Select Job: </label>
+            <select 
+              value={selectedJobId || ""} 
+              onChange={(e) => setSelectedJobId(e.target.value)}
+              style={{ padding: "8px", borderRadius: "4px", border: "1px solid #ccc", minWidth: "250px" }}
+            >
+              {jobs.map(j => (
+                <option key={j._id} value={j._id}>{j.jobTitle} ({j.status})</option>
+              ))}
+            </select>
+          </div>
 
           {loading ? (
             <p>Loading...</p>
           ) : applicants.length === 0 ? (
-            <p style={{ color: "#666" }}>No applicants yet.</p>
+            <p style={{ color: "#666" }}>No applicants for this job yet.</p>
           ) : (
             <div style={{ display: "grid", gap: "15px" }}>
               {applicants.map((app) => (
