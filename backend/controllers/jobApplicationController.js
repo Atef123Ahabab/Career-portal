@@ -317,3 +317,18 @@ exports.deleteApplication = async (req, res) => {
 // @desc    Remove an applicant (soft delete — recruiter can restore by re-apply)
 // @route   PUT /api/jobs/applications/:id/remove
 // @access  Private (Recruiter)
+
+// @desc Remove an applicant (soft delete)
+// @route PUT /api/jobs/applications/:id/remove
+exports.removeApplicant = async (req, res) => {
+  try {
+    const application = await JobApplication.findById(req.params.id) || await Application.findById(req.params.id);
+    if (!application) return res.status(404).json({ success: false, message: "Application not found" });
+    application.status = "Removed";
+    await application.save();
+    res.status(200).json({ success: true, message: "Applicant removed", data: application });
+  } catch (error) {
+    console.error("removeApplicant error:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
