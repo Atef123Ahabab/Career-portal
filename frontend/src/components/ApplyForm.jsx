@@ -1,80 +1,137 @@
-import React, { useState } from "react";
-import axios from "axios";
+import React, { useState } from 'react';
+import axios from 'axios';
 
 const ApplyForm = ({ jobId, userEmail, userPhone }) => {
-  const [file, setFile] = useState(null);
-  const [dragActive, setDragActive] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: "", totalExperienceYears: "", degreeType: "Bachelors", degreeName: "", expectedSalary: ""
+    fullName: '',
+    phone: userPhone || '',
+    experience: '',
+    degree: 'Bachelors',
+    expectedSalary: '',
+    resume: null
   });
-  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState({ type: '', message: '' });
+  const [loading, setLoading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const handleDrag = (e) => {
-    e.preventDefault(); e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") setDragActive(true);
-    else if (e.type === "dragleave") setDragActive(false);
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
   };
 
   const handleDrop = (e) => {
-    e.preventDefault(); e.stopPropagation(); setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      setFormData({ ...formData, resume: e.dataTransfer.files[0] });
+    }
   };
-
-  const handleChange = (e) => { if (e.target.files && e.target.files[0]) setFile(e.target.files[0]); };
-  const handleInput = (e) => { setFormData({ ...formData, [e.target.name]: e.target.value }); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setStatus({ type: '', message: '' });
+
     const data = new FormData();
-    if (file) data.append("cv", file);
+    data.append('userEmail', userEmail);
+    data.append('fullName', formData.fullName);
+    data.append('phone', formData.phone);
+    data.append('experience', formData.experience);
+    data.append('degree', formData.degree);
+    data.append('expectedSalary', formData.expectedSalary);
     
-    // Auto-fill email and phone from logged-in user
-    data.append("email", userEmail);
-    data.append("phone", userPhone);
-    Object.keys(formData).forEach(key => data.append(key, formData[key]));
+    if (formData.resume) {
+      data.append('resume', formData.resume);
+    }
 
     try {
-      await axios.post(`http://localhost:1008/api/jobs/${jobId}/apply`, data, {
-        headers: { "Content-Type": "multipart/form-data" }
+      await axios.put(`http://localhost:1008/api/jobs/${jobId}/apply`, data, {
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
-      setMessage("✅ Application submitted successfully!");
+      setStatus({ type: 'success', message: 'Application submitted successfully! Redirecting...' });
+      setTimeout(() => { window.location.reload(); }, 1500);
     } catch (err) {
-      setMessage("❌ Error submitting application.");
+      setStatus({ type: 'error', message: err.response?.data?.message || err.message || 'Error submitting application.' });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: "600px", margin: "0 auto", padding: "30px", background: "#fff", borderRadius: "8px", boxShadow: "0 2px 8px rgba(0,0,0,0.1)" }}>
-      <h2>Apply for Job</h2>
-      <p style={{ color: "#666", marginBottom: "20px" }}>Applying as: <strong>{userEmail}</strong> | {userPhone}</p>
-      
-      {message && <p style={{ color: message.includes("✅") ? "green" : "red", padding: "10px", background: message.includes("✅") ? "#e9f5ec" : "#fce8e8", borderRadius: "5px" }}>{message}</p>}
-      
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-        <input type="text" name="fullName" placeholder="Full Name" onChange={handleInput} required style={{ padding: "10px" }} />
+    <div style={{ maxWidth: '600px', margin: '0 auto', background: '#fff', padding: '30px', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
+      <h2 style={{ marginBottom: '10px' }}>Apply for Job</h2>
+      <p style={{ color: '#666', marginBottom: '20px' }}>Applying as: <strong>{userEmail}</strong> | {userPhone}</p>
 
-        <div onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrop}
-          style={{ border: dragActive ? "2px dashed #007bff" : "2px dashed #ccc", padding: "40px", textAlign: "center", borderRadius: "8px", background: dragActive ? "#f0f8ff" : "#fafafa" }}>
-          <input type="file" id="cv-upload" onChange={handleChange} accept=".pdf,.doc,.docx" style={{ display: "none" }} />
-          <label htmlFor="cv-upload" style={{ cursor: "pointer", color: "#007bff", fontWeight: "bold" }}>
-            {file ? `Selected: ${file.name}` : "Drag & Drop your CV here, or click to browse"}
-          </label>
+      {status.message && (
+        <div style={{ padding: '10px', marginBottom: '15px', borderRadius: '5px', background: status.type === 'error' ? '#ffebee' : '#e8f5e9', color: status.type === 'error' ? '#c62828' : '#2e7d32' }}>
+          {status.type === 'error' ? '❌ ' : '✅ '} {status.message}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+        <input type="text" placeholder="Full Name" required value={formData.fullName} onChange={(e) => setFormData({...formData, fullName: e.target.value})} style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '5px' }} />
+        <input type="tel" placeholder="Phone" required value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})} style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '5px' }} />
+        
+        {/* DRAG AND DROP BOX */}
+        <div 
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          style={{ 
+            padding: '30px 20px', 
+            border: isDragging ? '2px dashed #0a66c2' : '2px dashed #ccc', 
+            textAlign: 'center', 
+            borderRadius: '8px', 
+            color: isDragging ? '#0a66c2' : '#666', 
+            background: isDragging ? '#f0f7ff' : '#fafafa',
+            transition: 'all 0.2s ease',
+            cursor: 'pointer'
+          }}
+          onClick={() => document.getElementById('cv-upload').click()}
+        >
+          {formData.resume ? (
+            <div>
+              <span style={{ fontSize: '24px', display: 'block', marginBottom: '10px' }}>📄</span>
+              <span style={{ color: '#0a66c2', fontWeight: 'bold' }}>Selected: {formData.resume.name}</span>
+            </div>
+          ) : (
+            <div>
+              <span style={{ fontSize: '24px', display: 'block', marginBottom: '10px' }}>📁</span>
+              <span style={{ fontWeight: 'bold', color: '#0a66c2' }}>Drag & Drop CV here, or click to browse</span>
+              <br/>
+              <span style={{ fontSize: '12px', marginTop: '5px', display: 'block' }}>(PDF, DOCX, or image files)</span>
+            </div>
+          )}
+          <input 
+            type="file" 
+            accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+            onChange={(e) => setFormData({ ...formData, resume: e.target.files[0] })} 
+            style={{ display: 'none' }} 
+            id="cv-upload" 
+          />
         </div>
 
-        <input type="number" name="totalExperienceYears" placeholder="Total Years of Experience" onChange={handleInput} required style={{ padding: "10px" }} />
-        <select name="degreeType" onChange={handleInput} style={{ padding: "10px" }}>
+        <input type="number" placeholder="Years of Experience" required value={formData.experience} onChange={(e) => setFormData({...formData, experience: e.target.value})} style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '5px' }} />
+        
+        <select value={formData.degree} onChange={(e) => setFormData({...formData, degree: e.target.value})} style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '5px' }}>
           <option value="Bachelors">Bachelors</option>
           <option value="Masters">Masters</option>
           <option value="PhD">PhD</option>
         </select>
-        <input type="text" name="degreeName" placeholder="Degree Name (e.g., BSc in CSE)" onChange={handleInput} required style={{ padding: "10px" }} />
-        <input type="number" name="expectedSalary" placeholder="Expected Salary (USD)" onChange={handleInput} required style={{ padding: "10px" }} />
 
-        <button type="submit" style={{ padding: "12px", background: "#007bff", color: "white", border: "none", borderRadius: "5px", cursor: "pointer", fontWeight: "bold" }}>
-          Submit Application
+        <input type="number" placeholder="Expected Salary" required value={formData.expectedSalary} onChange={(e) => setFormData({...formData, expectedSalary: e.target.value})} style={{ padding: '10px', border: '1px solid #ccc', borderRadius: '5px' }} />
+
+        <button type="submit" disabled={loading} style={{ padding: '12px', background: loading ? '#aaa' : '#0a66c2', color: 'white', border: 'none', borderRadius: '5px', fontSize: '16px', cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 'bold' }}>
+          {loading ? 'Submitting...' : 'Submit Application'}
         </button>
       </form>
     </div>
   );
 };
+
 export default ApplyForm;

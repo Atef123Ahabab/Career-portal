@@ -1,5 +1,22 @@
 const express = require('express');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const router = express.Router();
+
+// Setup Multer for file uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const dir = path.join(__dirname, '../uploads/applications');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + '-' + file.originalname);
+  }
+});
+const upload = multer({ storage: storage });
 const mongoose = require('mongoose');
 
 // ─── SAFETY HELPERS ───
@@ -45,70 +62,66 @@ router.get('/user/:email', async (req, res) => {
 });
 
 // ─── 2. APPLY FOR JOB (with all safety checks) ───
-router.put('/:jobId/apply', async (req, res) => {
+router.put('/:jobId/apply', upload.single('resume'), async (req, res) => {
   try {
     const { jobId } = req.params;
-    const { userEmail, email, phone, experience, degree, resumeUrl, fullName } = req.body;
-    const finalEmail = (userEmail || email || '').trim().toLowerCase();
-    const finalPhone = (phone || '').trim();
+    const { userEmail, fullName, phone, experience, degree, expectedSalary, currentSalary, age } = req.body;
+    const mongoose = require('mongoose');
 
-    // SAFETY 1: Email validation
-    if (!EMAIL_RE.test(finalEmail)) {
-      return res.status(400).json({ success: false, message: 'Invalid email address.' });
-    }
-    // SAFETY 2: Phone validation
-    if (!PHONE_RE.test(finalPhone)) {
-      return res.status(400).json({ success: false, message: 'Invalid phone number.' });
-    }
-    // SAFETY 3: Rate limiting
-    if (!checkRateLimit(finalEmail)) {
-      return res.status(429).json({ success: false, message: 'Too many applications. Please wait a minute.' });
-    }
-    // SAFETY 4: Resume URL validation (must look like a file path, no scripts)
-    if (resumeUrl && (resumeUrl.includes('<') || resumeUrl.includes('>') || resumeUrl.includes('javascript:'))) {
-      return res.status(400).json({ success: false, message: 'Invalid resume URL.' });
+    if (!userEmail) return res.status(400).json({ success: false, message: "Email is required." });
+    if (!mongoose.Types.ObjectId.isValid(jobId)) return res.status(400).json({ success: false, message: "Invalid Job ID." });
+
+    let finalResumeUrl = "No CV Attached";
+    if (req.file) {
+      finalResumeUrl = `/uploads/applications/${req.file.filename}`;
     }
 
-    const JobPosting = require('../models/JobPosting');
-    const job = await JobPosting.findById(jobId);
-    if (!job) return res.status(404).json({ success: false, message: 'Job not found.' });
+    const db = mongoose.connection.db;
+    const job = await db.collection('jobpostings').findOne({ _id: new mongoose.Types.ObjectId(jobId) });
+    
+    if (!job) return res.status(404).json({ success: false, message: "Job not found." });
+    if (job.status !== 'Open') return res.status(400).json({ success: false, message: "This job is not accepting applications." });
 
-    if (job.status === 'On Hold' || job.status === 'Closed') {
-      return res.status(400).json({ success: false, message: 'This job is not accepting applications right now.' });
-    }
-
-    // SAFETY 5: Duplicate application prevention
-    const existing = await mongoose.connection.collection('applications').findOne({
-      jobId, $or: [{ userEmail: finalEmail }, { email: finalEmail }]
+    // Duplicate check using RAW db
+    const existingApp = await db.collection('applications').findOne({ 
+      jobId: new mongoose.Types.ObjectId(jobId), 
+      userEmail: userEmail 
     });
-    if (existing) {
-      return res.status(409).json({ success: false, message: 'You have already applied to this job.' });
-    }
+    
+    if (existingApp) return res.status(409).json({ success: false, message: "You have already applied to this job." });
 
     const appRecord = {
-      jobId,
-      userEmail: finalEmail,
-      fullName: (fullName || '').slice(0, 100),
-      phone: finalPhone,
+      jobId: new mongoose.Types.ObjectId(jobId),
+      userEmail,
+      fullName: fullName || "",
+      phone: phone || "",
       experience: Number(experience) || 0,
-      degree: (degree || 'N/A').slice(0, 100),
-      resumeUrl: resumeUrl || '',
-      status: 'Under Review',
+      degree: degree || "",
+      resumeUrl: finalResumeUrl,
+      expectedSalary: Number(expectedSalary) || 0,
+      currentSalary: Number(currentSalary) || 0,
+      age: Number(age) || 0,
+      status: "Under Review",
       createdAt: new Date()
     };
 
-    const result = await mongoose.connection.collection('applications').insertOne(appRecord);
-    res.json({ success: true, data: { _id: result.insertedId, ...appRecord } });
+    const result = await db.collection('applications').insertOne(appRecord);
+    return res.status(200).json({ success: true, message: "Application submitted successfully!", data: { _id: result.insertedId, ...appRecord } });
+
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Server error.' });
+    console.error("Apply Error:", err);
+    res.status(500).json({ success: false, message: err.message || "Internal server error." });
   }
 });
 
-// ─── 3. GET APPLICANTS (with XSS-safe field slicing) ───
 router.get('/:jobId/applicants', async (req, res) => {
   try {
+    const mongoose = require('mongoose');
+    const jobId = mongoose.Types.ObjectId.isValid(req.params.jobId)
+      ? new mongoose.Types.ObjectId(req.params.jobId)
+      : req.params.jobId;
     const apps = await mongoose.connection.collection('applications')
-      .find({ jobId: req.params.jobId }).toArray();
+      .find({ jobId: jobId }).toArray();
     const normalized = apps.map(a => ({
       _id: a._id,
       jobId: a.jobId,

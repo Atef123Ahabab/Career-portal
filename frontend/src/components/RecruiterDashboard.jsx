@@ -175,7 +175,7 @@ const RecruiterDashboard = ({ employerId, activeView = "manage" }) => {
                   </div>
                   <div style={{ display: "flex", gap: "10px" }}>
                     {app.resumeUrl ? (
-                      <a href={app.resumeUrl.startsWith("http") ? app.resumeUrl : `http://localhost:1008/${app.resumeUrl}`} target="_blank" rel="noreferrer" style={{ padding: "8px 15px", border: "1px solid #0a66c2", color: "#0a66c2", borderRadius: "20px", textDecoration: "none", fontWeight: "bold", fontSize: "14px", display: "inline-flex", alignItems: "center" }}>
+                      <a href={app.resumeUrl && app.resumeUrl !== 'No CV Attached' ? (app.resumeUrl.startsWith("http") ? app.resumeUrl : `http://localhost:1008/${app.resumeUrl.replace(/^\/+/, "")}`) : "#"} target="_blank" rel="noreferrer" style={{ padding: "8px 15px", border: "1px solid #0a66c2", color: "#0a66c2", borderRadius: "20px", textDecoration: "none", fontWeight: "bold", fontSize: "14px", display: "inline-flex", alignItems: "center" }}>
                         📄 Download CV
                       </a>
                     ) : (
